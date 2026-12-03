@@ -89,6 +89,33 @@ details summary{cursor:pointer;font-weight:700}
 .hide{display:none!important}
 @media(max-width:600px){.role{margin-left:0;width:100%}.logo img{height:42px}}
 
+@media (hover:none){.kbhint{display:none}}
+@media(max-width:600px){
+ .band{padding:20px 14px}
+ .card{padding:16px;border-radius:16px}
+ h2{font-size:28px}
+ .big{font-size:40px}
+ .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;border-radius:14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .seg::-webkit-scrollbar{display:none}
+ .seg button{flex:none}
+ .btn{white-space:normal;text-align:center;line-height:1.25;padding:8px 16px}
+ .head{flex-direction:column;align-items:stretch}
+ .head>*{width:100%}
+ .head .row{width:100%}
+ label.small{display:flex;align-items:center;gap:8px;flex:1 1 100%}
+ label.small select,label.small input[type=text]{flex:1;min-width:0}
+ .row>select{max-width:100%}
+ .empty{padding:18px}
+ .empty .btn{width:100%;margin-top:8px}
+ .kb{height:160px}
+ .kb.mini{height:120px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpi .v{font-size:24px}
+ .step{grid-template-columns:30px minmax(0,1fr);padding:12px}
+ .step .n{width:30px;height:30px}
+ textarea{font-size:16px}
+}
+
 </style>
 </head>
 <body>
@@ -224,8 +251,8 @@ class Drone{constructor(){this.d=null}get on(){return !!this.d}
   stop(){if(!this.d)return;const a=ac(),d=this.d;d.g.gain.linearRampToValueAtTime(0,a.currentTime+.2);d.o.forEach(o=>o.stop(a.currentTime+.3));this.d=null}}
 
 /* =================== teclado de piano =================== */
-function buildKb(el,octs,getBase,onPress){
-  const draw=()=>{const base=getBase(),whites=[];let html='';
+function buildKb(el,octs0,getBase,onPress){
+  const draw=()=>{const octs=typeof octs0==='function'?octs0():octs0,base=getBase(),whites=[];let html='';
     for(let m=base;m<base+12*octs+1;m++)if(![1,3,6,8,10].includes(pc12(m)))whites.push(m);
     const w=100/whites.length;
     html+=whites.map(m=>`<div class="wk" data-m="${m}">${pc12(m)===0?name(m):''}</div>`).join('');
@@ -233,7 +260,9 @@ function buildKb(el,octs,getBase,onPress){
     el.innerHTML=html};
   draw();
   el.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-m]');if(!k)return;onPress(+k.dataset.m)});
+  if(typeof octs0==='function'){let w=innerWidth;addEventListener('resize',()=>{if((innerWidth<600)!==(w<600)){w=innerWidth;draw()}})}
   return draw}
+const kbOcts=()=>innerWidth<600?1:2;
 function flashKey(m){$$(`[data-m="${m}"]`).forEach(k=>{k.classList.add('on');setTimeout(()=>k.classList.remove('on'),250)})}
 
 /* =================== microfone e gravação =================== */
@@ -355,7 +384,7 @@ MOD.instrumentos={render(el){
   el.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Instrumentos virtuais</h2><p class="mut">Para estudar e preparar aulas. Na <b>Sala ao vivo</b> os mesmos instrumentos tocam direto no aparelho do aluno, sem atraso.</p></div></div>
   <div class="row" style="margin:0 0 10px"><label class="small">Oitava <select id="oct"><option value="3">C3 (vozes graves)</option><option value="4" selected>C4 (central)</option><option value="5">C5 (vozes agudas)</option></select></label>
   <label class="small">Timbre <select id="tim"><option value="piano">Piano</option><option value="organ">Órgão</option><option value="pad">Pad suave</option></select></label><span class="pill" id="lastNote">Nota: —</span>
-  <span class="tiny mut">Teclado do computador: A S D F G H J K = teclas brancas · W E T Y U = pretas</span></div>
+  <span class="tiny mut kbhint">Teclado do computador: A S D F G H J K = teclas brancas · W E T Y U = pretas</span></div>
   <div class="kb" id="kb"></div>
   <div class="grid g3" style="margin-top:18px">
    <div class="card"><h3>Metrônomo</h3><div class="row between" style="margin:10px 0"><span class="big" id="bpmV">80</span><span class="mut">BPM</span><div class="beat" id="beat"><i></i><i></i><i></i><i></i></div></div>
@@ -367,7 +396,7 @@ MOD.instrumentos={render(el){
     <label class="small" style="display:block;margin-top:10px">Volume<input type="range" min="0" max="100" value="40" id="drnVol" style="width:100%"></label></div></div></div></div>`;
   const base=()=>12*(+$('#oct',el).value+1);$('#tim',el).value=TIMBRE;
   const press=m=>{tone(m);flashKey(m);$('#lastNote',el).textContent='Nota: '+name(m)+' · '+namePt(m)};
-  const redraw=buildKb($('#kb',el),2,base,press);$('#oct',el).onchange=redraw;$('#tim',el).onchange=e=>{TIMBRE=e.target.value;LS.set('tim',TIMBRE)};
+  const redraw=buildKb($('#kb',el),kbOcts,base,press);$('#oct',el).onchange=redraw;$('#tim',el).onchange=e=>{TIMBRE=e.target.value;LS.set('tim',TIMBRE)};
   if(!MOD.instrumentos.k){MOD.instrumentos.k=1;addEventListener('keydown',e=>{if(CUR!=='instrumentos'||e.target.matches('input,select,textarea')||e.repeat||e.ctrlKey||e.metaKey)return;const i=KEYS.indexOf(e.key.toLowerCase());if(i>=0)press(base()+i)})}
   const met=new Metro((i,sig)=>{$('#beat',el).innerHTML=Array.from({length:sig},(_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')});
   $('#bpm',el).oninput=e=>{met.bpm=+e.target.value;$('#bpmV',el).textContent=e.target.value};$('#sig',el).onchange=e=>met.sig=+e.target.value;
@@ -475,7 +504,7 @@ MOD.mapa={render(el){
     <div class="kpi"><div class="small mut">Classificação</div><div class="v" style="font-size:26px">${esc(s.classe||cl[0].n)}</div><div class="small">${s.classe?'confirmada pela professora':'sugestão · alternativa: '+cl[1].n}</div>
     ${isProf()?`<select id="mpCl" style="margin-top:8px;width:100%"><option value="">Usar sugestão (${cl[0].n})</option>${VTYPES.map(v=>`<option ${s.classe===v[0]?'selected':''}>${v[0]}</option>`).join('')}</select>`:''}</div>`;
     if(isProf())$('#mpCl',el).onchange=e=>{S().classe=e.target.value||null;save();all()}};
-  const kb=()=>{const sv=$('#mpKb',el),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const s=S(),mp=lastMap(s);if(mp.vazio){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="14">O mapa aparece aqui depois do primeiro teste</text>`;return}const cl=classify(mp),typ=VTYPES.find(v=>v[0]===(s.classe||cl[0].n));
+  const kb=()=>{const sv=$('#mpKb',el),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const s=S(),mp=lastMap(s);if(mp.vazio){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="14">Faça o primeiro teste</text>`;return}const cl=classify(mp),typ=VTYPES.find(v=>v[0]===(s.classe||cl[0].n));
     const L=36,R=84,x=m=>12+(m-L)/(R-L+1)*(W-24),kw=(W-24)/(R-L+1),ky=H-56;let g='';
     for(let m=L;m<=R;m++){const blk=[1,3,6,8,10].includes(pc12(m));g+=blk?`<rect x="${x(m)+1}" y="${ky}" width="${kw-2}" height="30" rx="2" fill="#5a0a36"/>`:`<rect x="${x(m)}" y="${ky}" width="${kw-.5}" height="48" rx="2" fill="#fff" stroke="#f0c6da"/>`;if(pc12(m)===0)g+=`<text x="${x(m)+kw/2}" y="${ky+42}" text-anchor="middle" font-size="10" fill="#9a4a75">${W>520?name(m):''}</text>`}
     const bar=(a,b,yy,h,fill,lbl,op=1)=>`<rect x="${x(a)}" y="${yy}" width="${x(b+1)-x(a)}" height="${h}" rx="${h/2}" fill="${fill}" opacity="${op}"/><text x="${x(a)}" y="${yy-5}" font-size="12" font-weight="700" fill="var(--ink)">${lbl}</text>`;
@@ -746,7 +775,7 @@ MOD.aovivo={render(el){
        <div data-pp="3" class="hide"><div class="row"><select id="lvT">${trackOpts(LS.get('pbCur','demo'))}</select><label class="small">Tom <select id="lvN">${Array.from({length:15},(_,i)=>i-7).map(k=>`<option value="${k}" ${k===0?'selected':''}>${sgn(k)}</option>`).join('')}</select></label><label class="small">Vel. <select id="lvSp">${[60,75,90,100,110].map(v=>`<option value="${v/100}" ${v===100?'selected':''}>${v}%</option>`).join('')}</select></label><label class="row small"><input type="checkbox" id="lvLp"> trecho A–B marcado</label><button class="btn pri" id="lvPb">▶ Tocar</button></div></div>
        <div data-pp="4" class="hide"><div class="row"><select id="lvD">${noteOpts(43,79,57)}</select><button class="btn pri" id="lvDb">Ligar</button></div></div></div>
       <div class="card"><div class="row between"><h3>Acompanhar o aluno ao vivo</h3><div class="seg" id="monSeg"><button data-mon="off" aria-pressed="true">Desligado</button><button data-mon="pitch" aria-pressed="false">Afinação</button><button data-mon="breath" aria-pressed="false">Respiração</button></div></div>
-       <p class="tiny mut" style="margin:6px 0">O aparelho do aluno mede a própria voz e envia só os números para você: chega rápido e sem perder qualidade no caminho.</p><div id="monR" class="row" style="min-height:44px"></div><div class="fig" style="min-height:220px"><canvas id="monC"></canvas></div></div>
+       <p class="tiny mut" style="margin:6px 0">O aparelho do aluno mede a própria voz e envia só os números para você: chega rápido e sem perder qualidade no caminho.</p><div id="monR" class="row" style="min-height:44px"></div><div class="fig hide" id="monF" style="min-height:220px"><canvas id="monC"></canvas></div></div>
       <div class="card"><div class="row between"><h3>Gravação com marcações</h3><span class="pill" id="recSt">parada</span></div>
        <p class="small mut" style="margin:6px 0 10px">Aperte quando o aluno acertar ou precisar ajustar. Atalhos: 1, 2 e 3. Depois você recebe tudo com o minuto exato.</p>
        <div class="row"><button class="btn pri" id="recB">● Gravar aula</button><button class="btn" data-mk="ok" disabled>✓ Acertou</button><button class="btn" data-mk="adj" disabled>✗ Ajustar</button><button class="btn" data-mk="star" disabled>★ Destaque</button></div>
@@ -761,7 +790,7 @@ MOD.aovivo={render(el){
       <div class="note">${CLOUD?`O aluno entra na Sala ao vivo pela própria conta, no celular ou no computador. Para se verem e se ouvirem, os dois tocam em “Abrir videochamada” (abre o Jitsi, gratuito, com os filtros de voz desligados). Os instrumentos, a afinação e a respiração continuam passando por aqui.`:`Para testar a sincronização: abra este mesmo arquivo em outra aba, escolha “${prof?'Aluno(a): '+esc(S().nome):'Professora Gi'}” no topo e entre na Sala ao vivo. ${prof?'Tudo que você tocar aqui toca lá.':''} O vídeo da outra pessoa é ilustrativo neste protótipo.`}</div></div></div>`;
     clock=setInterval(()=>{const c=$('#lvClock',el);if(c)c.textContent=mmss((Date.now()-t0)/1000)+' em aula'},1000);
     const send=m=>{m.to=sid;Sync.send(m)},mon=()=>!prof||$('#lvMon',el).checked;
-    buildKb($('#kb2',el),2,()=>prof?Math.max(48,Math.floor(lastMap(S()).ti/12)*12):48,m=>{if(!prof)return;send({type:'note',m,tim:TIMBRE});if(mon()){tone(m);flashKey(m)}});
+    buildKb($('#kb2',el),kbOcts,()=>prof?Math.max(48,Math.floor(lastMap(S()).ti/12)*12):48,m=>{if(!prof)return;send({type:'note',m,tim:TIMBRE});if(mon()){tone(m);flashKey(m)}});
     $('#bCam',el).onclick=async e=>{const v=$('#vMe',el);if(cam){cam.getTracks().forEach(t=>t.stop());cam=null;$('video',v)?.remove();e.target.classList.remove('on');return}
       try{cam=await navigator.mediaDevices.getUserMedia({video:true});const vd=document.createElement('video');vd.autoplay=true;vd.muted=true;vd.playsInline=true;vd.srcObject=cam;v.prepend(vd);e.target.classList.add('on')}catch(err){toast('Câmera indisponível: '+(err.message||err.name))}};
     const chatSend=t=>{if(!t)return;const who=prof?'Prof Gi':S().nome;addChat(who,t);Sync.send({type:'chat',to:prof?sid:'prof',who,text:t})};
@@ -770,7 +799,7 @@ MOD.aovivo={render(el){
     if(!prof)return;
     /* instrumentos da professora */
     $('#ptabs',el).onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;$$('#ptabs button',el).forEach(x=>x.setAttribute('aria-pressed',x===b));$$('[data-pp]',el).forEach(p=>p.classList.toggle('hide',p.dataset.pp!==b.dataset.p))};
-    $('#monSeg',el).onclick=e=>{const b=e.target.closest('[data-mon]');if(!b)return;$$('#monSeg button',el).forEach(x=>x.setAttribute('aria-pressed',x===b));LiveMon.ppts=[];LiveMon.lastB=null;send({type:'mon',mode:b.dataset.mon});$('#monR',el).innerHTML=b.dataset.mon==='off'?'':'<span class="small mut">Aguardando dados do aluno…</span>';const c=$('#monC',el);c.getContext('2d').clearRect(0,0,c.width,c.height)};
+    $('#monSeg',el).onclick=e=>{const b=e.target.closest('[data-mon]');if(!b)return;$$('#monSeg button',el).forEach(x=>x.setAttribute('aria-pressed',x===b));LiveMon.ppts=[];LiveMon.lastB=null;send({type:'mon',mode:b.dataset.mon});$('#monF',el).classList.toggle('hide',b.dataset.mon==='off');$('#monR',el).innerHTML=b.dataset.mon==='off'?'':'<span class="small mut">Aguardando dados do aluno…</span>';const c=$('#monC',el);c.getContext('2d').clearRect(0,0,c.width,c.height)};
     const voc=dir=>{const m={type:'voc',idx:+$('#lvV',el).value,start:+$('#lvVs',el).value,reps:6,dir};send(m);if(mon())playVoc(m.idx,m.start,m.reps,dir)};
     $('#lvVu',el).onclick=()=>voc(1);$('#lvVd',el).onclick=()=>voc(-1);$('#lvVx',el).onclick=()=>{send({type:'vocstop'});stopVoc()};
     const M=new Metro();let mOn=false;$('#lvB',el).oninput=e=>$('#lvBv',el).textContent=e.target.value;
@@ -1047,7 +1076,7 @@ MOD.respiracao={render(el){
       :ex==='ciclo'?`<label class="small">Inspirar <select id="cI">${[2,3,4,5].map(v=>`<option ${v===4?'selected':''}>${v}</option>`).join('')}</select> s</label><label class="small">Segurar <select id="cH">${[0,2,4,6].map(v=>`<option ${v===4?'selected':''}>${v}</option>`).join('')}</select> s</label><label class="small">Soltar <select id="cE">${[6,8,10,12,16].map(v=>`<option ${v===8?'selected':''}>${v}</option>`).join('')}</select> s</label><label class="small">Ciclos <select id="cN">${[2,3,4,5].map(v=>`<option ${v===3?'selected':''}>${v}</option>`).join('')}</select></label>`
       :`<label class="small">Andamento <select id="cB">${[60,72,80,92,100,120].map(v=>`<option ${v===80?'selected':''}>${v}</option>`).join('')}</select> BPM</label><label class="small">Pulsos <select id="cP">${[8,16,24].map(v=>`<option ${v===16?'selected':''}>${v}</option>`).join('')}</select></label>`;res(null)};
   const hist=()=>{const s=S(),h=(s.resp||[]).filter(r=>r.ex==='sss');const days={};h.forEach(r=>{const d=r.data.slice(0,10);if(!days[d]||days[d].dur<r.dur)days[d]=r});const arr=Object.values(days).sort((a,b)=>a.data<b.data?-1:1).slice(-12);
-    const sv=$('#rsH',el),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;if(!arr.length){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="14">Faça um sopro sustentado para começar o histórico</text>`;return}
+    const sv=$('#rsH',el),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;if(!arr.length){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="14">Sem medições ainda</text>`;return}
     const mx=Math.max(20,...arr.map(r=>r.dur))*1.15,bw=(W-40)/arr.length,y=v=>H-24-v/mx*(H-40);let g='';[0,10,20,30,40].filter(v=>v<mx).forEach(v=>g+=`<line x1="34" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="28" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}s</text>`);
     arr.forEach((r,i)=>{const cx=40+i*bw+bw/2,w=Math.min(36,bw*.6);g+=`<rect x="${cx-w/2}" y="${y(r.dur)}" width="${w}" height="${y(0)-y(r.dur)}" rx="6" fill="#e0218a"/><text x="${cx}" y="${y(r.dur)-6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${Math.round(r.dur)}s</text><text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${fmtDate(r.data.slice(0,10))} · ${r.estab}%</text>`});sv.innerHTML=g};
   const list=()=>{const h=(S().resp||[]).slice(0,6);$('#rsL',el).innerHTML=h.length?h.map(r=>`<div class="item row between small"><span><b>${EXR[r.ex].t}</b> · ${new Date(r.data).toLocaleDateString('pt-BR')}</span><span>${r.ex==='pulso'?`precisão ${r.prec}`:`${r.dur.toFixed(1).replace('.',',')} s · ${r.estab}% estável`}</span></div>`).join(''):'<div class="empty">Nenhuma medição ainda.</div>'};
