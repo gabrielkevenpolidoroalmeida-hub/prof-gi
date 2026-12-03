@@ -183,7 +183,8 @@ addEventListener('storage',e=>{if(CLOUD||e.key!=='profgi2_db'||!e.newValue)retur
 const stu=id=>DB.students.find(s=>s.id===id)||DB.students[0];
 function normStu(s){const d={nome:'Aluno',tz:TZ_PROF,cidade:'',since:monthKey(new Date()),pacote:{total:4,base:0,valor:0,pago:false,venc:10},classe:null,sk:[],skm:[],mapas:[],goals:[],diario:[],rep:[],resp:[]};
   for(const k in d)if(s[k]==null)s[k]=d[k];if(!s.skm.length&&s.sk.length){const n=new Date();s.skm=s.sk.map((_,i)=>monthKey(new Date(n.getFullYear(),n.getMonth()-s.sk.length+1+i,1)))}return s}
-const stuOpts=sel=>DB.students.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.nome)}</option>`).join('');
+const realStu=()=>DB.students.filter(s=>!s.self);
+const stuOpts=(sel,real)=>(real?realStu():DB.students).map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${s.self?'Eu (treino próprio)':esc(s.nome)}</option>`).join('');
 
 /* =================== arquivos de áudio (IndexedDB) =================== */
 const IDB={mem:{},p:null,open(){if(!this.p)this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('profgi',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return this.p},
@@ -306,7 +307,7 @@ function show(id){const vis=visibleTabs();if(!vis.some(t=>t[0]===id))id=vis[0][0
   if(CUR&&MOD[CUR]&&MOD[CUR].leave)MOD[CUR].leave();CUR=id;
   let sec=$('#v-'+id);if(!sec){sec=document.createElement('section');sec.id='v-'+id;sec.className='view';$('#main').append(sec)}
   $$('.view').forEach(v=>v.hidden=v!==sec);
-  if(isProf()&&!DB.students.length&&!['aulas','instrumentos','inspiracoes','alunos','playbacks'].includes(id)){sec.dataset.r='';sec.innerHTML=`<div class="band"><div class="wrap"><div class="empty" style="padding:40px"><h3 style="margin-bottom:8px">Ainda não há alunos</h3><p>Envie o link do Prof Gi para seus alunos criarem a conta. Eles aparecem aqui automaticamente.</p><button class="btn pri" onclick="go('alunos')">Convidar alunos</button></div></div></div>`;$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.id===id));return}
+  if(isProf()&&!realStu().length&&['aovivo','agenda','tarefas'].includes(id)){sec.dataset.r='';sec.innerHTML=`<div class="band"><div class="wrap"><div class="empty" style="padding:40px"><h3 style="margin-bottom:8px">Ainda não há alunos</h3><p>Esta parte precisa de pelo menos um aluno. Envie o link do Prof Gi para seus alunos criarem a conta: eles aparecem aqui automaticamente.</p><p class="small">Enquanto isso, o Afinador, a Respiração, o Mapa vocal, o Repertório e os Playbacks já funcionam para o seu próprio treino.</p><button class="btn pri" onclick="go('alunos')">Convidar alunos</button></div></div></div>`;$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.id===id));return}
   if(MOD[id]){if(!sec.dataset.r||MOD[id].always){sec.dataset.r=ROLE;MOD[id].render(sec)}else if(sec.dataset.r!==ROLE){sec.dataset.r=ROLE;MOD[id].render(sec)}else if(MOD[id].enter)MOD[id].enter(sec)}
   $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.id===id))}
 function rerender(id){const sec=$('#v-'+id);if(sec&&MOD[id]){sec.dataset.r=ROLE;MOD[id].render(sec)}}
@@ -715,7 +716,7 @@ async function rxEvent(m){if(CUR!=='aovivo'||!CAM_OK)return;
   if(m.type==='pb'){const P=studentRx.player||(studentRx.player=new Player());if(m.act==='play'){try{if(P.id!==m.id){P.set(await loadTrack(m.id));P.id=m.id}P.n=m.n;P.speed=m.speed;P.loop=m.loop;P.A=m.A??0;P.B=m.B??P.dur;P.pos=m.pos||0;await P.play();rxLog(`Playback no tom ${sgn(m.n)} · ${Math.round(m.speed*100)}%`)}catch(e){rxLog('Não achei o playback: '+e.message)}}else{P.pause();rxLog('Playback pausado')}}}
 function addChat(who,text,remote){const el=$('#msgs');if(!el)return;const d=document.createElement('div');d.className='msg';const b=document.createElement('b');b.textContent=who;d.append(b,text);el.append(d);el.scrollTop=el.scrollHeight;if(remote&&CUR!=='aovivo')toast(who+': '+text)}
 MOD.aovivo={render(el){
-  const prof=isProf();let sid=prof?stu(LS.get('lvSid','')).id:ROLE;if(prof)LS.set('lvSid',sid);
+  const prof=isProf();let sid=prof?(realStu().find(s=>s.id===LS.get('lvSid',''))||realStu()[0]).id:ROLE;if(prof)LS.set('lvSid',sid);
   el.innerHTML=`<style>.live{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   .vid{aspect-ratio:4/3;border-radius:16px;position:relative;overflow:hidden;background:#8a0c50;display:grid;place-items:center;color:#fff}.vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
   .vid .av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-family:"DM Serif Display",serif;font-size:36px;background:#e0218a}.vid .nm{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.45);padding:2px 10px;border-radius:999px;font-size:13px;z-index:2}
@@ -723,7 +724,7 @@ MOD.aovivo={render(el){
   .mk{display:flex;gap:10px;align-items:baseline;padding:6px 0;border:0;background:none;width:100%;text-align:left;cursor:pointer;color:var(--ink);font-size:14px}.mk b{font-variant-numeric:tabular-nums}
   @media(max-width:900px){.live{grid-template-columns:minmax(0,1fr)}}</style>
   <div class="band"><div class="wrap"><div class="head"><div><h2>Sala ao vivo</h2><p class="mut" id="lvSub"></p></div>
-   <div class="row">${prof?`<label class="small">Aluno na aula <select id="lvS">${stuOpts(sid)}</select></label>`:''}<span class="pill" id="lvConn">Aguardando ${prof?'aluno':'professora'}…</span></div></div>
+   <div class="row">${prof?`<label class="small">Aluno na aula <select id="lvS">${stuOpts(sid,true)}</select></label>`:''}<span class="pill" id="lvConn">Aguardando ${prof?'aluno':'professora'}…</span></div></div>
   <div id="lvCam"></div><div id="lvRoom" class="hide"></div></div></div>`;
   const S=()=>stu(sid);let stopCam=null,hi=null,cam=null,rec=null,recT=null,marks=[],t0=Date.now(),clock=null,lastRec=null;
   const sub=()=>$('#lvSub',el).textContent=prof?`Aula com ${S().nome}${S().tz!==TZ_PROF?' · '+S().cidade+' (fuso diferente)':''}`:'Aula com a Prof Gi';
@@ -841,12 +842,12 @@ MOD.agenda={always:true,render(el){
    <div class="row"><label class="small">Cancelar sem custo até <select id="agH">${[12,24,48].map(h=>`<option value="${h}" ${h===DB.politica.horas?'selected':''}>${h} h antes</option>`).join('')}</select></label><label class="row small"><input type="checkbox" id="agF" ${DB.politica.falta?'checked':''}> falta desconta do pacote</label></div></div>
   <h3>Pacotes</h3><div class="grid g3" id="agP" style="margin:12px 0 26px"></div>
   <div class="grid g2"><div class="card"><div class="row between"><h3>Próximas aulas</h3><span class="tiny mut">horário de Brasília</span></div><div class="list" id="agN" style="margin-top:8px"></div></div>
-   <div style="display:grid;gap:16px;align-content:start"><div class="card"><h3>Agendar aula</h3><div class="grid g2" style="margin-top:10px;gap:10px"><label class="f">Aluno<select id="aS">${stuOpts('marina')}</select></label><label class="f">Data<input type="date" id="aD" value="${todayStr()}"></label>
+   <div style="display:grid;gap:16px;align-content:start"><div class="card"><h3>Agendar aula</h3><div class="grid g2" style="margin-top:10px;gap:10px"><label class="f">Aluno<select id="aS">${stuOpts(realStu()[0].id,true)}</select></label><label class="f">Data<input type="date" id="aD" value="${todayStr()}"></label>
     <label class="f">Hora (Brasília)<input type="time" id="aT" value="15:00"></label><label class="f">Repetir<select id="aR"><option value="1">só esta</option><option value="4">4 semanas</option><option value="8">8 semanas</option></select></label></div><p class="small" id="aPrev" style="margin:10px 0"></p><button class="btn pri" id="aAdd">Agendar</button></div>
     <div class="card"><h3>Aulas passadas</h3><div class="list" id="agPast" style="margin-top:8px"></div></div></div></div>
   <p class="tiny mut" style="margin-top:12px">Agenda de exemplo gerada a partir de hoje. No sistema real os lembretes saem sozinhos por WhatsApp/e-mail e a cobrança vai por PIX ou cartão.</p></div></div>`;
   const draw=()=>{
-    $('#agP',el).innerHTML=DB.students.map(s=>{const u=usadas(s),sal=s.pacote.total-u;return `<div class="card"><div class="row between"><b>${esc(s.nome)}</b>${s.pacote.pago?'<span class="pill ok">Pago</span>':'<span class="pill warn">Pagamento pendente</span>'}</div>
+    $('#agP',el).innerHTML=realStu().map(s=>{const u=usadas(s),sal=s.pacote.total-u;return `<div class="card"><div class="row between"><b>${esc(s.nome)}</b>${s.pacote.pago?'<span class="pill ok">Pago</span>':'<span class="pill warn">Pagamento pendente</span>'}</div>
       <div class="small mut">${s.pacote.total} aulas · R$ ${s.pacote.valor.toLocaleString('pt-BR')} · vence dia ${s.pacote.venc}</div><div class="prog" style="margin:10px 0 6px"><i style="width:${Math.min(100,u/s.pacote.total*100)}%"></i></div>
       <div class="row between small"><span>${u} usadas</span><b>${Math.max(0,sal)} ${sal===1?'restante':'restantes'}</b></div>${sal<=1?`<p class="small" style="margin:8px 0 0"><span class="pill warn">${sal<=0?'Pacote acabou':'Última aula do pacote'}</span></p>`:''}
       <div class="row" style="margin-top:10px"><button class="btn sm" data-cob="${s.id}">Gerar cobrança</button>${s.pacote.pago?'':`<button class="btn sm" data-pay="${s.id}">Marcar como pago</button>`}${sal<=1?`<button class="btn sm pri" data-ren="${s.id}">Renovar pacote</button>`:''}</div><div data-cobx="${s.id}"></div></div>`}).join('');
@@ -885,8 +886,8 @@ function demoTasks(){if(DB.tSeed)return;const d=n=>{const x=new Date();x.setDate
 MOD.tarefas={always:true,render(el){
   const prof=isProf();let fs=prof?LS.get('tkS',''):ROLE;
   el.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Tarefas de casa</h2><p class="mut">${prof?'Passe a tarefa com prazo, receba o áudio do aluno e responda com áudio.':'Grave sua prática e envie para a Prof Gi. A resposta dela aparece aqui.'}</p></div>
-   ${prof?`<label class="small">Mostrar <select id="tkS"><option value="">Todos os alunos</option>${stuOpts(fs)}</select></label>`:''}</div>
-  ${prof?`<details class="card" style="margin-bottom:16px"><summary>Nova tarefa</summary><div class="grid g3" style="margin-top:12px"><label class="f">Aluno<select id="nS">${stuOpts(fs||'marina')}</select></label><label class="f">Título<input type="text" id="nT"></label><label class="f">Prazo<input type="date" id="nP"></label></div>
+   ${prof?`<label class="small">Mostrar <select id="tkS"><option value="">Todos os alunos</option>${stuOpts(fs,true)}</select></label>`:''}</div>
+  ${prof?`<details class="card" style="margin-bottom:16px"><summary>Nova tarefa</summary><div class="grid g3" style="margin-top:12px"><label class="f">Aluno<select id="nS">${stuOpts(fs||realStu()[0].id,true)}</select></label><label class="f">Título<input type="text" id="nT"></label><label class="f">Prazo<input type="date" id="nP"></label></div>
    <label class="f" style="margin-top:10px">O que fazer<textarea id="nD" style="min-height:80px"></textarea></label><button class="btn pri" style="margin-top:10px" id="nAddT">Enviar tarefa</button></details>`:''}
   <div class="grid g2" id="tkL"></div></div></div>`;
   const draw=async()=>{const ts=DB.tasks.filter(t=>!fs||t.sid===fs);
@@ -914,7 +915,7 @@ MOD.recitais={always:true,render(el){
   ${prof?`<details class="card" style="margin-bottom:16px"><summary>Novo evento</summary><div class="grid g3" style="margin-top:12px"><label class="f">Título<input type="text" id="evT" placeholder="Recital de Inverno"></label><label class="f">Tipo<select id="evTp"><option>Recital ao vivo</option><option>Masterclass</option><option>Apresentação online</option></select></label><label class="f">Data e hora<input type="datetime-local" id="evD"></label></div><label class="f" style="margin-top:10px">Descrição<textarea id="evDs" style="min-height:70px"></textarea></label><button class="btn pri" id="evAdd" style="margin-top:10px">Criar evento</button></details>`:''}
   <div class="grid g2" id="rcE"></div>
   <div class="head" style="margin-top:32px"><div><h2>Mural de apresentações</h2><p class="mut">Gravações dos alunos para a turma aplaudir e a professora comentar.</p></div></div>
-  <div class="card" style="margin-bottom:16px"><div class="row">${prof?`<select id="muS">${stuOpts(DB.students[0].id)}</select>`:''}<select id="muR"></select></div><div id="muRec" style="margin-top:10px"></div></div>
+  <div class="card" style="margin-bottom:16px"><div class="row">${prof?`<select id="muS">${stuOpts((realStu()[0]||DB.students[0]).id,realStu().length>0)}</select>`:''}<select id="muR"></select></div><div id="muRec" style="margin-top:10px"></div></div>
   <div class="grid g2" id="muL"></div></div></div>`;
   const songs=sid=>stu(sid).rep.map(r=>`<option value="${r.id}">${esc(r.musica)}</option>`).join('');
   const muSid=()=>prof?$('#muS',el).value:ROLE;
@@ -922,7 +923,7 @@ MOD.recitais={always:true,render(el){
   const drawE=()=>{if(!DB.recitais.length){$('#rcE',el).innerHTML='<div class="empty">Nenhum evento marcado ainda.</div>';return}$('#rcE',el).innerHTML=DB.recitais.slice().sort((a,b)=>a.quando<b.quando?-1:1).map(r=>{const d=new Date(r.quando),dias=Math.ceil((d-Date.now())/864e5);return `<div class="card" data-e="${r.id}"><div class="row between"><span class="pill pink">${esc(r.tipo)}</span><span class="small mut">${dias>0?'em '+dias+' dias':'hoje'}</span></div>
     <h3 style="margin-top:8px">${esc(r.titulo)}</h3><div class="small"><b>${d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})} · ${pad(d.getHours())}:${pad(d.getMinutes())}</b></div><p class="small">${esc(r.desc)}</p>
     <div class="small mut">Programa (${r.inscritos.length})</div><ol class="small" style="margin:6px 0;padding-left:20px">${r.inscritos.map(i=>{const s=stu(i.sid),rr=s.rep.find(x=>x.id===i.rid);return `<li>${esc(s.nome)} · ${esc(rr?rr.musica:'música a definir')}${rr?` <span class="tiny mut">(${keyName(rr.pc+rr.shift,rr.modo)})</span>`:''}</li>`}).join('')||'<li class="mut">ninguém inscrito ainda</li>'}</ol>
-    <div class="row">${prof?`<select data-es>${stuOpts(DB.students[0].id)}</select>`:''}<select data-er>${songs(prof?DB.students[0].id:ROLE)}</select><button class="btn sm pri" data-ins>Inscrever</button><button class="btn sm" data-go>Entrar no evento</button></div></div>`}).join('')};
+    <div class="row">${prof?`<select data-es>${stuOpts((realStu()[0]||DB.students[0]).id,realStu().length>0)}</select>`:''}<select data-er>${songs(prof?(realStu()[0]||DB.students[0]).id:ROLE)}</select><button class="btn sm pri" data-ins>Inscrever</button><button class="btn sm" data-go>Entrar no evento</button></div></div>`}).join('')};
   el.onchange=e=>{if(e.target.matches('[data-es]'))e.target.closest('[data-e]').querySelector('[data-er]').innerHTML=songs(e.target.value);if(e.target.id==='muS')$('#muR',el).innerHTML=songs(e.target.value)};
   el.onclick=e=>{const c=e.target.closest('[data-e]');
     if(c&&e.target.hasAttribute('data-ins')){const r=DB.recitais.find(x=>x.id===c.dataset.e),sid=prof?$('[data-es]',c).value:ROLE,rid=$('[data-er]',c).value;if(r.inscritos.some(i=>i.sid===sid)){r.inscritos=r.inscritos.map(i=>i.sid===sid?{sid,rid}:i)}else r.inscritos.push({sid,rid});save();drawE();toast('Inscrição feita!')}
@@ -1108,7 +1109,7 @@ const TIPO={tasks:'tarefa',agenda:'aula',aulasGrav:'gravacao',relatorios:'relato
 let SNAP=new Map(),saveT=null,saving=false,LAST=0;
 async function cloudLoad(){const[a,i]=await Promise.all([sb.from('alunos').select('id,data'),sb.from('itens').select('id,tipo,sid,data')]);
   if(a.error)throw a.error;if(i.error)throw i.error;
-  const db={v:3,tSeed:1,students:a.data.map(r=>normStu({...r.data,id:r.id})).sort((x,y)=>x.nome.localeCompare(y.nome)),politica:{horas:24,falta:true}};
+  const db={v:3,tSeed:1,students:a.data.map(r=>normStu({...r.data,id:r.id})).sort((x,y)=>x.self?-1:y.self?1:x.nome.localeCompare(y.nome)),politica:{horas:24,falta:true}};
   Object.values(TIPO).forEach(()=>{});for(const k in TIPO)db[k]=[];
   const back=Object.fromEntries(Object.entries(TIPO).map(([k,v])=>[v,k]));
   i.data.forEach(r=>{if(r.tipo==='config'){if(r.id==='studio'&&r.data.politica)db.politica=r.data.politica;return}const k=back[r.tipo];if(k)db[k].push({...r.data,id:r.id,...(r.sid?{sid:r.sid}:{})})});
@@ -1127,7 +1128,7 @@ async function flush(){saveT=null;if(saving){cloudSave();return}saving=true;cons
   try{const res=await Promise.all(jobs),err=res.find(r=>r.error);if(err)toast('Não consegui salvar: '+err.error.message)}catch(e){toast('Sem conexão: a alteração não foi salva')}
   SNAP=now;saving=false;if(jobs.length)Sync.send({type:'db'})}
 async function cloudRefresh(){if(saveT){clearTimeout(saveT);await flush()}try{DB=await cloudLoad();SNAP=snapshot(DB);LAST=Date.now();
-    if(isProf())DB.students.forEach(s=>Sync.topic('sala-'+s.id));
+    if(isProf())realStu().forEach(s=>Sync.topic('sala-'+s.id));
     const a=document.activeElement,sec=CUR&&$('#v-'+CUR);if(sec&&MOD[CUR]&&MOD[CUR].always&&!(a&&sec.contains(a)&&a.matches('input,textarea,select')))rerender(CUR)}catch(e){}}
 let reloadT=null;Sync.on(m=>{if(m.type==='db'&&CLOUD){clearTimeout(reloadT);reloadT=setTimeout(cloudRefresh,600)}});
 document.addEventListener('visibilitychange',()=>{if(CLOUD&&!document.hidden&&Date.now()-LAST>20000)cloudRefresh()});
@@ -1166,8 +1167,9 @@ async function enterCloud(session){const{data:p,error}=await sb.from('perfis').s
   if(error||!p){authView('entrar','Não encontrei o perfil desta conta. Fale com a professora.');await sb.auth.signOut();return}
   CLOUD=true;ME={nome:p.nome,email:session.user.email,papel:p.papel};ROLE=p.papel==='prof'?'prof':p.aluno_id;
   try{DB=await cloudLoad()}catch(e){authView('entrar','Não consegui carregar os dados: '+e.message);return}
+  if(isProf()&&!DB.students.some(s=>s.self)){const id='prof_'+session.user.id.replace(/-/g,'').slice(0,12),data={nome:(p.nome||'Professora')+' (você)',self:true,tz:TZ_PROF,since:monthKey(new Date())};const r=await sb.from('alunos').insert({id,user_id:session.user.id,data});if(!r.error)DB.students.unshift(normStu({...data,id}))}
   SNAP=snapshot(DB);LAST=Date.now();try{await sb.realtime.setAuth(session.access_token)}catch(e){}
-  Sync.topic('studio');if(isProf())DB.students.forEach(s=>Sync.topic('sala-'+s.id));else Sync.topic('sala-'+ROLE);startUI()}
+  Sync.topic('studio');if(isProf())realStu().forEach(s=>Sync.topic('sala-'+s.id));else Sync.topic('sala-'+ROLE);startUI()}
 function startDemo(){CLOUD=false;loadDemoDB();demoPrep();Sync.init();ROLE=(()=>{try{return sessionStorage.getItem('profgi_role')}catch(e){return null}})()||LS.get('role','prof');startUI()}
 function startUI(){if(/access_token|type=recovery|error=/.test(location.hash))history.replaceState(null,'',location.pathname);
   $('#auth').classList.add('hide');$('#auth').innerHTML='';$('header').classList.remove('hide');$('#main').classList.remove('hide');$$('.view').forEach(v=>v.remove());CUR='';renderNav();show(location.hash.slice(1))}
@@ -1181,7 +1183,7 @@ MOD.alunos={always:true,render(el){const link=location.href.split('#')[0];
    <textarea id="alC" style="min-height:80px">${esc(convite)}</textarea><div class="row" style="margin-top:8px"><button class="btn sm" id="alCp">Copiar convite</button><a class="btn sm pri" target="_blank" rel="noopener" href="${waLink(convite)}">Enviar no WhatsApp</a></div></div>
   <div class="grid g2" id="alL"></div></div></div>`;
   $('#alCp',el).onclick=()=>copyText($('#alC',el).value);
-  $('#alL',el).innerHTML=DB.students.length?DB.students.map(s=>`<div class="card" data-s="${esc(s.id)}"><div class="row between"><h3>${esc(s.nome)}</h3>${s.email?`<span class="tiny mut">${esc(s.email)}</span>`:''}</div>
+  $('#alL',el).innerHTML=realStu().length?realStu().map(s=>`<div class="card" data-s="${esc(s.id)}"><div class="row between"><h3>${esc(s.nome)}</h3>${s.email?`<span class="tiny mut">${esc(s.email)}</span>`:''}</div>
     <div class="grid g2" style="gap:10px;margin-top:10px"><label class="f">Nome<input type="text" data-k="nome" value="${esc(s.nome)}"></label><label class="f">Cidade<input type="text" data-k="cidade" value="${esc(s.cidade)}"></label>
      <label class="f">Fuso horário<select data-k="tz">${TZS.map(([z,n])=>`<option value="${z}" ${z===s.tz?'selected':''}>${n}</option>`).join('')}${TZS.some(t=>t[0]===s.tz)?'':`<option selected value="${esc(s.tz)}">${esc(s.tz)}</option>`}</select></label>
      <label class="f">Aulas no pacote<input type="number" min="1" max="60" data-p="total" value="${s.pacote.total}"></label><label class="f">Valor do pacote (R$)<input type="number" min="0" step="10" data-p="valor" value="${s.pacote.valor}"></label><label class="f">Vencimento (dia)<input type="number" min="1" max="31" data-p="venc" value="${s.pacote.venc}"></label></div>
