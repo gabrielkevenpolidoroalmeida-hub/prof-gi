@@ -300,14 +300,14 @@ const TABS=[
 const MOD={};let CUR='';
 function visibleTabs(){return TABS.filter(t=>isProf()||t[2])}
 function renderNav(){$('#nav').innerHTML=visibleTabs().map(([id,n])=>`<button class="tab" role="tab" data-id="${id}" aria-selected="${id===CUR}">${n}</button>`).join('');
-  $('#who').innerHTML=CLOUD?`<span>Olá, <b>${esc((ME&&ME.nome)||'')}</b></span><button class="btn sm" id="sair" style="background:transparent;color:#fff;border-color:#ffc4e2">Sair</button>`:`<span>Demonstração</span><button class="btn sm" id="sair" style="background:transparent;color:#fff;border-color:#ffc4e2">Sair</button>`;
+  $('#who').innerHTML=CLOUD?`<span>Olá, <b>${esc((ME&&ME.nome)||'')}</b></span><button class="btn sm" id="sair" style="background:transparent;color:#fff;border-color:#ffc4e2">Sair</button>`:`<span class="pill" style="background:#fff;color:#c4127a">Demonstração</span><button class="btn sm" id="sair" style="background:transparent;color:#fff;border-color:#ffc4e2">Voltar ao meu estúdio</button>`;
   $('.role').classList.toggle('hide',CLOUD);
   $('#role').innerHTML=`<option value="prof">Professora Gi</option>`+DB.students.map(s=>`<option value="${s.id}">Aluno(a): ${esc(s.nome)}</option>`).join('');$('#role').value=ROLE}
 function show(id){const vis=visibleTabs();if(!vis.some(t=>t[0]===id))id=vis[0][0];
   if(CUR&&MOD[CUR]&&MOD[CUR].leave)MOD[CUR].leave();CUR=id;
   let sec=$('#v-'+id);if(!sec){sec=document.createElement('section');sec.id='v-'+id;sec.className='view';$('#main').append(sec)}
   $$('.view').forEach(v=>v.hidden=v!==sec);
-  if(isProf()&&!realStu().length&&['aovivo','agenda','tarefas'].includes(id)){sec.dataset.r='';sec.innerHTML=`<div class="band"><div class="wrap"><div class="empty" style="padding:40px"><h3 style="margin-bottom:8px">Ainda não há alunos</h3><p>Esta parte precisa de pelo menos um aluno. Envie o link do Prof Gi para seus alunos criarem a conta: eles aparecem aqui automaticamente.</p><p class="small">Enquanto isso, o Afinador, a Respiração, o Mapa vocal, o Repertório e os Playbacks já funcionam para o seu próprio treino.</p><button class="btn pri" onclick="go('alunos')">Convidar alunos</button></div></div></div>`;$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.id===id));return}
+  if(isProf()&&!realStu().length&&['aovivo','agenda','tarefas'].includes(id)){sec.dataset.r='';sec.innerHTML=`<div class="band"><div class="wrap"><div class="empty" style="padding:40px"><h3 style="margin-bottom:8px">Ainda não há alunos</h3><p>Esta parte precisa de pelo menos um aluno. Envie o link do Prof Gi para seus alunos criarem a conta: eles aparecem aqui automaticamente.</p><p class="small">Enquanto isso, o Afinador, a Respiração, o Mapa vocal, o Repertório e os Playbacks já funcionam para o seu próprio treino.</p><button class="btn" data-demo>Ver demonstração com alunos de exemplo</button> <button class="btn pri" onclick="go('alunos')">Convidar alunos</button></div></div></div>`;$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.id===id));return}
   if(MOD[id]){if(!sec.dataset.r||MOD[id].always){sec.dataset.r=ROLE;MOD[id].render(sec)}else if(sec.dataset.r!==ROLE){sec.dataset.r=ROLE;MOD[id].render(sec)}else if(MOD[id].enter)MOD[id].enter(sec)}
   $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.id===id))}
 function rerender(id){const sec=$('#v-'+id);if(sec&&MOD[id]){sec.dataset.r=ROLE;MOD[id].render(sec)}}
@@ -1149,10 +1149,9 @@ function authView(mode='entrar',msg=''){$('header').classList.add('hide');$('#ma
    <button class="btn pri">Criar minha conta</button></form><div style="text-align:center;margin-top:6px"><button class="lk" data-m="entrar">Já tenho conta</button></div>`
   :mode==='esqueci'?`<form id="aF" style="display:grid;gap:12px"><label class="f">E-mail da sua conta<input type="email" id="aE" required></label><button class="btn pri">Enviar link para nova senha</button></form><div style="text-align:center;margin-top:6px"><button class="lk" data-m="entrar">Voltar</button></div>`
   :`<form id="aF" style="display:grid;gap:12px"><label class="f">Nova senha<input type="password" id="aS" minlength="6" autocomplete="new-password" required></label><button class="btn pri">Salvar nova senha</button></form>`}
-  <p class="small" id="aMsg" style="text-align:center;margin:12px 0 0">${esc(msg)}</p>
-  <div style="text-align:center;border-top:1px solid var(--line);margin-top:16px;padding-top:12px"><button class="lk" id="aDemo">Ver demonstração com dados de exemplo</button></div></div>`;
+  <p class="small" id="aMsg" style="text-align:center;margin:12px 0 0">${esc(msg)}</p></div>`;
   const M=t=>$('#aMsg').textContent=t;
-  $$('[data-m]',A).forEach(b=>b.onclick=()=>authView(b.dataset.m));$('#aDemo').onclick=()=>{try{sessionStorage.setItem('profgi_demo','1')}catch(e){}startDemo()};
+  $$('[data-m]',A).forEach(b=>b.onclick=()=>authView(b.dataset.m));
   const p=$('#aP');if(p)p.onchange=()=>$('#aCw').classList.toggle('hide',!p.checked);
   const f=$('#aF');if(!f)return;const btn=$('button.pri',f);
   f.onsubmit=async e=>{e.preventDefault();btn.disabled=true;M('Aguarde…');const back=location.origin+location.pathname;
@@ -1178,7 +1177,7 @@ async function logout(){if(CLOUD){if(saveT){clearTimeout(saveT);await flush()}aw
 /* =================== ALUNOS (professora) =================== */
 MOD.alunos={always:true,render(el){const link=location.href.split('#')[0];
   const convite=`Oi! Para nossas aulas de canto vamos usar o Prof Gi. Entre em ${link} , toque em “Criar conta” e use seu e-mail. Depois de confirmar o e-mail, é só entrar. Use fone com fio nas aulas! Beijos, Prof Gi`;
-  el.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Alunos</h2><p class="mut">Convide, edite os dados e o pacote de cada aluno.</p></div></div>
+  el.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Alunos</h2><p class="mut">Convide, edite os dados e o pacote de cada aluno.</p></div>${CLOUD?'<button class="btn" data-demo>Ver demonstração com alunos de exemplo</button>':''}</div>
   <div class="card" style="margin-bottom:16px"><h3>Convidar alunos</h3><p class="small mut" style="margin:4px 0 10px">${CLOUD?'Cada aluno cria a própria conta pelo link. Ele aparece aqui assim que confirmar o e-mail.':'Na demonstração os alunos são de exemplo. Na versão com login, cada aluno cria a própria conta pelo link.'}</p>
    <textarea id="alC" style="min-height:80px">${esc(convite)}</textarea><div class="row" style="margin-top:8px"><button class="btn sm" id="alCp">Copiar convite</button><a class="btn sm pri" target="_blank" rel="noopener" href="${waLink(convite)}">Enviar no WhatsApp</a></div></div>
   <div class="grid g2" id="alL"></div></div></div>`;
@@ -1198,13 +1197,14 @@ MOD.alunos={always:true,render(el){const link=location.href.split('#')[0];
 $('#role').onchange=e=>{const old=CUR;if(MOD[old]&&MOD[old].leave)MOD[old].leave();setRole(e.target.value);CAM_OK=false;$$('.view').forEach(v=>v.remove());CUR='';renderNav();show(location.hash.slice(1)||old)};
 $('#nav').onclick=e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.id)};
 addEventListener('hashchange',()=>{if(DB&&!/access_token|type=/.test(location.hash))show(location.hash.slice(1))});
-document.addEventListener('click',e=>{if(e.target.id==='sair')logout()});
+document.addEventListener('click',e=>{if(e.target.id==='sair')logout();if(e.target.closest('[data-demo]')&&CLOUD&&isProf()){try{sessionStorage.setItem('profgi_demo','1')}catch(x){}location.hash='';location.reload()}});
+const clearDemo=()=>{try{sessionStorage.removeItem('profgi_demo')}catch(e){}};
 (async()=>{let demo=false;try{demo=sessionStorage.getItem('profgi_demo')==='1'}catch(e){}
   if(window.supabase){sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>authView('nova'),0);if(ev==='TOKEN_REFRESHED'&&s)try{sb.realtime.setAuth(s.access_token)}catch(e){}});
     if(/type=recovery/.test(location.hash)){authView('nova');return}
-    try{const{data}=await sb.auth.getSession();if(data.session){await enterCloud(data.session);return}}catch(e){}}
-  if(demo){startDemo();return}
+    try{const{data}=await sb.auth.getSession();if(data.session){if(demo){const{data:p}=await sb.from('perfis').select('papel').eq('id',data.session.user.id).maybeSingle();if(p&&p.papel==='prof'){startDemo();return}clearDemo()}await enterCloud(data.session);return}}catch(e){}}
+  clearDemo();
   authView('entrar')})();
 
 </script>
