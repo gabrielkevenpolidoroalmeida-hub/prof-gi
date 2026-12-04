@@ -24,7 +24,7 @@ header{background:var(--wine2);color:#fff;position:sticky;top:0;z-index:20;box-s
 .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px max(4vw,16px) 4px}
 .logo img{height:50px;width:auto;display:block;filter:drop-shadow(0 2px 0 rgba(90,10,54,.35))}
 .role{font-size:14px;color:#ffe0f0;display:flex;gap:8px;align-items:center}
-.role select{background:#fff;color:#c4127a;border:0;font-weight:700}
+.role select{background-color:#fff;color:#c4127a;border:0;font-weight:700}
 nav{display:flex;gap:4px;overflow-x:auto;padding:4px max(4vw,16px) 10px;scrollbar-width:thin}
 .tab{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:#ffe0f0;cursor:pointer;font-weight:700;font-size:15px}
 .tab:hover{background:rgba(255,255,255,.12)}
@@ -144,6 +144,28 @@ body.dw-open{overflow:hidden}
 }
 
 @media(max-width:600px){#v-respiracao .fig{min-height:230px!important}}
+
+/* seletor próprio */
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:40px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 5l4.5 4.5L11.5 5' fill='none' stroke='%23e0218a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:14px}
+#picker{position:fixed;inset:0;z-index:80}
+.pk-bg{position:absolute;inset:0;background:rgba(28,6,19,.55);animation:fadeIn .15s}
+#picker.pop .pk-bg{background:transparent;animation:none}
+.pk{position:absolute;left:0;right:0;bottom:0;max-height:72vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:24px 24px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.35);animation:sheetUp .22s ease-out;padding-bottom:env(safe-area-inset-bottom)}
+.pk::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:10px auto 0}
+.pk.pop{right:auto;bottom:auto;max-height:340px;border-radius:16px;border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.28);animation:fadeIn .12s}
+.pk.pop::before,.pk.pop .pk-h{display:none}
+.pk-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px 12px;border-bottom:1px solid var(--line)}
+.pk-h b{font-size:18px}
+.pk-x{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:16px;cursor:pointer}
+.pk-l{overflow-y:auto;padding:8px;overscroll-behavior:contain}
+.pk-o{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 16px;border:0;border-radius:14px;background:none;color:var(--ink);font:inherit;font-size:17px;font-weight:600;text-align:left;cursor:pointer}
+.pk.pop .pk-o{min-height:42px;font-size:15px}
+.pk-o:hover,.pk-o:focus-visible{background:var(--blush);outline:none}
+.pk-o[aria-selected=true]{background:var(--acc);color:#fff}
+.pk-o:disabled{opacity:.4;cursor:default}
+.pk-o i{font-style:normal;font-weight:800}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+body.pk-open{overflow:hidden}
 
 </style>
 </head>
@@ -1327,6 +1349,32 @@ MOD.inicio={always:true,render(el){
      </div></div></div>`;
   }
   el.onclick=e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);scrollTo(0,0)}const sa=e.target.closest('[data-sala]');if(sa)entrarSala(sa.dataset.sala)}}};
+
+/* =================== seletor próprio (no lugar da janela do navegador) =================== */
+const Picker={el:null,sel:null,
+  label(s){const a=s.getAttribute('aria-label');if(a)return a;const l=s.closest('label');if(l){const t=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim();if(t)return t}return 'Escolha uma opção'},
+  open(s){if(!s||s.disabled||s.multiple)return;this.close();this.sel=s;const opts=[...s.options],lab=this.label(s);
+    const w=document.createElement('div');w.id='picker';
+    w.innerHTML=`<div class="pk-bg"></div><div class="pk" role="dialog" aria-label="${esc(lab)}"><div class="pk-h"><b>${esc(lab)}</b><button class="pk-x" aria-label="Fechar">✕</button></div><div class="pk-l" role="listbox">${opts.map((o,i)=>`<button class="pk-o" role="option" data-i="${i}" aria-selected="${o.selected}" ${o.disabled?'disabled':''}><span>${esc(o.textContent)}</span>${o.selected?'<i aria-hidden="true">✓</i>':''}</button>`).join('')}</div></div>`;
+    document.body.append(w);this.el=w;const pk=$('.pk',w);
+    if(innerWidth>=700){const r=s.getBoundingClientRect(),wd=Math.max(r.width,240);pk.classList.add('pop');w.classList.add('pop');pk.style.width=wd+'px';pk.style.left=Math.max(8,Math.min(r.left,innerWidth-wd-8))+'px';
+      const below=innerHeight-r.bottom;if(below<280&&r.top>below)pk.style.bottom=(innerHeight-r.top+6)+'px';else pk.style.top=(r.bottom+6)+'px'}
+    else document.body.classList.add('pk-open');
+    const cur=$('.pk-o[aria-selected=true]',w)||$('.pk-o:not([disabled])',w);if(cur){cur.scrollIntoView({block:'center'});cur.focus({preventScroll:true})}
+    w.addEventListener('click',e=>{const b=e.target.closest('.pk-o');if(b&&!b.disabled){this.pick(+b.dataset.i);return}if(e.target.closest('.pk-bg,.pk-x'))this.close(true)});
+    w.addEventListener('keydown',e=>{const bs=$$('.pk-o:not([disabled])',w),i=bs.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'){e.preventDefault();(bs[i+1]||bs[0]).focus()}else if(e.key==='ArrowUp'){e.preventDefault();(bs[i-1]||bs[bs.length-1]).focus()}
+      else if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();e.stopPropagation();this.close(true)}})},
+  pick(i){const s=this.sel;this.close(false);if(!s)return;if(s.selectedIndex!==i){s.selectedIndex=i;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}try{s.focus({preventScroll:true})}catch(e){}},
+  close(refocus){if(!this.el)return;this.el.remove();this.el=null;document.body.classList.remove('pk-open');if(refocus&&this.sel)try{this.sel.focus({preventScroll:true})}catch(e){}}};
+(()=>{let tx=0,ty=0,tsel=null;
+  document.addEventListener('touchstart',e=>{const s=e.target.closest&&e.target.closest('select');tsel=s;if(s){const t=e.touches[0];tx=t.clientX;ty=t.clientY}},{capture:true,passive:true});
+  document.addEventListener('touchend',e=>{const s=e.target.closest&&e.target.closest('select');if(!s||s!==tsel)return;const t=e.changedTouches[0];if(Math.abs(t.clientX-tx)>10||Math.abs(t.clientY-ty)>10)return;e.preventDefault();Picker.open(s)},{capture:true,passive:false});
+  document.addEventListener('mousedown',e=>{const s=e.target.closest&&e.target.closest('select');if(!s||s.multiple)return;e.preventDefault();Picker.open(s)},true);
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('select'))e.preventDefault()},true);
+  document.addEventListener('keydown',e=>{const s=e.target;if(s&&s.tagName==='SELECT'&&(e.key===' '||e.key==='Enter'||e.key==='F4'||(e.altKey&&e.key==='ArrowDown'))){e.preventDefault();Picker.open(s)}},true);
+  addEventListener('resize',()=>{if(Picker.el&&Picker.el.classList.contains('pop'))Picker.close(false)});
+  addEventListener('hashchange',()=>Picker.close(false))})();
 
 /* =================== início =================== */
 $('#role').onchange=e=>{const old=CUR;if(MOD[old]&&MOD[old].leave)MOD[old].leave();setRole(e.target.value);CAM_OK=false;$$('.view').forEach(v=>v.remove());CUR='';renderNav();show(location.hash.slice(1)||old)};
