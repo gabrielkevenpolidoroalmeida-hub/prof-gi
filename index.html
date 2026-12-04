@@ -344,7 +344,7 @@ function setRole(r){ROLE=r;LS.set('role',r);try{sessionStorage.setItem('profgi_r
 const isProf=()=>ROLE==='prof';
 const me=()=>isProf()?null:stu(ROLE);
 const TABS=[
- ['aulas','Aulas gravadas',1],['instrumentos','Instrumentos',0],['aovivo','Sala ao vivo',1],['afinador','Afinador',1],['respiracao','Respiração',1],['mapa','Mapa vocal',1],
+ ['inicio','Início',1],['aulas','Aulas gravadas',1],['instrumentos','Instrumentos',0],['aovivo','Sala ao vivo',1],['afinador','Afinador',1],['respiracao','Respiração',1],['mapa','Mapa vocal',1],
  ['repertorio','Repertório',1],['playbacks','Playbacks',1],['tarefas','Tarefas',1],['agenda','Agenda e pacotes',0],['recitais','Recitais',1],
  ['evolucao','Evolução',1],['alunos','Alunos',0],['inspiracoes','Inspirações',0]];
 const MOD={};let CUR='';
@@ -1248,6 +1248,74 @@ MOD.alunos={always:true,render(el){const link=location.href.split('#')[0];
     if(e.target.hasAttribute('data-del'))$('[data-cf]',c).innerHTML=`<p class="note" style="margin:10px 0">Remover ${esc(s.nome)} apaga a ficha (mapa vocal, repertório, avaliações). As gravações e tarefas continuam guardadas. Não dá para desfazer.</p><div class="row"><button class="btn sm danger" data-ok>Remover mesmo</button><button class="btn sm" data-no>Cancelar</button></div>`;
     if(e.target.hasAttribute('data-no'))$('[data-cf]',c).innerHTML='';
     if(e.target.hasAttribute('data-ok')){DB.students=DB.students.filter(x=>x!==s);save();rerender('alunos');toast('Aluno removido')}}}};
+
+/* =================== INÍCIO (painel) =================== */
+function dayKey(ms,tz){return new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms))}
+function relDay(ms,tz){const k=dayKey(ms,tz),t=dayKey(Date.now(),tz),a=dayKey(Date.now()+864e5,tz);
+  return k===t?'Hoje':k===a?'Amanhã':fmtTz(ms,tz,{weekday:'long',day:'2-digit',month:'2-digit'})}
+function emQuanto(ms){const m=Math.round((ms-Date.now())/6e4);if(m<-50)return 'já passou';if(m<=10)return 'agora';if(m<60)return `em ${m} min`;const h=Math.round(m/60);if(h<24)return `em ${h} h`;const d=Math.round(h/24);return `em ${d} dia${d>1?'s':''}`}
+function saudacao(){const h=+new Intl.DateTimeFormat('pt-BR',{timeZone:TZ_PROF,hour:'numeric',hourCycle:'h23'}).format(new Date());return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
+function entrarSala(sid){if(isProf()){LS.set('lvSid',sid);const s=$('#v-aovivo');if(s){if(MOD.aovivo.leave)MOD.aovivo.leave();s.remove()}}go('aovivo')}
+const vivas=l=>!String(l.status).startsWith('cancel')&&l.status!=='realizada'&&l.status!=='falta';
+MOD.inicio={always:true,render(el){
+  const prof=isProf(),now=Date.now(),hoje=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  const nome=prof?((CLOUD&&ME?ME.nome:'Gi')||'').split(' ')[0]:me().nome.split(' ')[0];
+  const css=`<style>.dhero{background:var(--wine);color:#fff}.dhero h2{color:#fff}.dhero p{color:#ffe0f0;margin:6px 0 0}
+   .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px}
+   .dcard h3{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.dcard h3 .pill{font-family:Manrope,sans-serif;font-size:13px}
+   .lrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lrow:first-of-type{border-top:0}
+   .when{min-width:74px;text-align:center;border-radius:12px;background:var(--blush);padding:6px 4px;line-height:1.15}.when b{display:block;font-size:18px}.when span{font-size:12px;color:var(--mut)}
+   .lrow .grow{flex:1;min-width:0}.lrow .grow b{display:block;overflow-wrap:anywhere}
+   .nexta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}.nexta .big{font-size:clamp(34px,8vw,48px)}
+   .qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.qa .btn{min-height:56px}
+   .hero-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}.hero-k div{background:rgba(255,255,255,.14);border-radius:14px;padding:12px}.hero-k b{display:block;font-family:"DM Serif Display",serif;font-size:30px;line-height:1.1}.hero-k span{font-size:13px;color:#ffe0f0}
+   @media(max-width:600px){.nexta{grid-template-columns:1fr}.when{min-width:64px}}</style>`;
+  if(prof){
+    const reais=realStu(),ag=DB.agenda.filter(l=>vivas(l)&&reais.some(s=>s.id===l.sid)&&l.utc>now-50*6e4).sort((a,b)=>a.utc-b.utc);
+    const hojeK=dayKey(now,TZ_PROF),deHoje=ag.filter(l=>dayKey(l.utc,TZ_PROF)===hojeK),semana=ag.filter(l=>l.utc<now+7*864e5);
+    const corrigir=DB.tasks.filter(t=>t.envio&&!(t.dev||t.devTxt)),atras=DB.tasks.filter(t=>!t.envio&&!(t.dev||t.devTxt)&&t.prazo<todayStr());
+    const pend=reais.filter(s=>!s.pacote.pago),acab=reais.filter(s=>s.pacote.total-usadas(s)<=1);
+    const rec=DB.recitais.filter(r=>new Date(r.quando)>now).sort((a,b)=>a.quando<b.quando?-1:1)[0];
+    const lrow=l=>{const s=stu(l.sid);return `<div class="lrow"><div class="when"><b>${hm(l.utc,TZ_PROF)}</b><span>${relDay(l.utc,TZ_PROF).replace(/,.*/,'')}</span></div><div class="grow"><b>${esc(s.nome)}</b><span class="tiny mut">${emQuanto(l.utc)}${s.tz!==TZ_PROF?` · ${hm(l.utc,s.tz)} em ${esc(s.cidade||s.tz)}`:''}${l.status==='confirmada'?' · confirmada':''}</span></div><button class="btn sm pri" data-sala="${esc(l.sid)}">Entrar na sala</button></div>`};
+    el.innerHTML=css+`<div class="band dhero"><div class="wrap"><h2>${saudacao()}, ${esc(nome)}!</h2><p>${hoje[0].toUpperCase()+hoje.slice(1)}</p>
+      <div class="hero-k"><div><b>${deHoje.length}</b><span>aula${deHoje.length===1?'':'s'} hoje</span></div><div><b>${semana.length}</b><span>nos próximos 7 dias</span></div><div><b>${corrigir.length}</b><span>tarefa${corrigir.length===1?'':'s'} para corrigir</span></div><div><b>${reais.length}</b><span>aluno${reais.length===1?'':'s'}</span></div></div></div></div>
+     <div class="band"><div class="wrap">
+      ${!reais.length?`<div class="card" style="margin-bottom:16px"><h3>Comece convidando seus alunos</h3><p class="small mut" style="margin:4px 0 12px">Assim que eles criarem a conta, as aulas, tarefas e pagamentos aparecem aqui.</p><div class="row"><button class="btn pri" data-go="alunos">Convidar alunos</button>${CLOUD?'<button class="btn" data-demo>Ver demonstração</button>':''}</div></div>`:''}
+      <div class="dgrid">
+       <div class="card dcard"><h3>Próximas aulas <button class="btn sm" data-go="agenda">Agenda</button></h3>${ag.length?ag.slice(0,5).map(lrow).join(''):'<div class="empty">Nenhuma aula marcada.</div>'}</div>
+       <div class="card dcard"><h3>Tarefas ${corrigir.length?`<span class="pill pink">${corrigir.length} para corrigir</span>`:''}</h3>
+        ${corrigir.length||atras.length?[...corrigir.map(t=>`<div class="lrow"><div class="grow"><b>${esc(t.titulo)}</b><span class="tiny mut">${esc(stu(t.sid).nome)} enviou ${t.envio&&t.envio.data?new Date(t.envio.data).toLocaleDateString('pt-BR'):''}</span></div><span class="pill pink">Corrigir</span></div>`),...atras.map(t=>`<div class="lrow"><div class="grow"><b>${esc(t.titulo)}</b><span class="tiny mut">${esc(stu(t.sid).nome)} · prazo ${fmtDate(t.prazo)}</span></div><span class="pill bad">Atrasada</span></div>`)].slice(0,6).join(''):'<div class="empty">Nada pendente. 🎉</div>'.replace(' 🎉','')}
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-go="tarefas">Ver tarefas</button></div></div>
+       <div class="card dcard"><h3>Pagamentos e pacotes</h3>${pend.length||acab.length?[...pend.map(s=>`<div class="lrow"><div class="grow"><b>${esc(s.nome)}</b><span class="tiny mut">R$ ${s.pacote.valor.toLocaleString('pt-BR')} · vence dia ${s.pacote.venc}</span></div><span class="pill warn">Pendente</span></div>`),...acab.filter(s=>!pend.includes(s)).map(s=>{const r=Math.max(0,s.pacote.total-usadas(s));return `<div class="lrow"><div class="grow"><b>${esc(s.nome)}</b><span class="tiny mut">${r?'última aula do pacote':'pacote acabou'}</span></div><span class="pill warn">Renovar</span></div>`})].join(''):'<div class="empty">Tudo em dia.</div>'}
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-go="agenda">Abrir pacotes</button></div></div>
+       <div class="card dcard"><h3>Atalhos</h3><div class="qa"><button class="btn" data-go="agenda">Agendar aula</button><button class="btn" data-go="tarefas">Nova tarefa</button><button class="btn" data-go="afinador">Afinador</button><button class="btn" data-go="respiracao">Respiração</button><button class="btn" data-go="recitais">Recitais</button><button class="btn" data-go="alunos">Alunos</button></div>
+        ${rec?`<div class="note" style="margin-top:14px"><b>${esc(rec.titulo)}</b> · ${new Date(rec.quando).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})} · ${rec.inscritos.length} inscrito${rec.inscritos.length===1?'':'s'}</div>`:''}</div>
+      </div></div></div>`;
+  }else{
+    const s=me(),tz=s.tz||TZ_PROF,ag=DB.agenda.filter(l=>l.sid===s.id&&vivas(l)&&l.utc>now-50*6e4).sort((a,b)=>a.utc-b.utc),nx=ag[0];
+    const tk=DB.tasks.filter(t=>t.sid===s.id),pend=tk.filter(t=>!t.envio&&!(t.dev||t.devTxt)),novas=tk.filter(t=>t.dev||t.devTxt).slice(0,2);
+    const rest=Math.max(0,s.pacote.total-usadas(s)),rel=DB.relatorios.filter(r=>r.sid===s.id)[0],mp=lastMap(s),last=s.sk.at(-1),best=(s.resp||[]).filter(r=>r.ex==='sss').reduce((m,r)=>Math.max(m,r.dur),0);
+    const rec=DB.recitais.filter(r=>new Date(r.quando)>now).sort((a,b)=>a.quando<b.quando?-1:1)[0],insc=rec&&rec.inscritos.find(i=>i.sid===s.id);
+    const cur=FLAT.find(l=>l.id===LS.get('cur','0-0'))||FLAT[0];
+    el.innerHTML=css+`<div class="band dhero"><div class="wrap"><h2>${saudacao()}, ${esc(nome)}!</h2><p>${hoje[0].toUpperCase()+hoje.slice(1)}</p>
+      <div class="card" style="margin-top:16px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff"><div class="nexta"><div><div class="small" style="color:#ffe0f0">Próxima aula</div>
+       ${nx?`<div class="big">${relDay(nx.utc,tz).replace(/,.*/,'')}, ${hm(nx.utc,tz)}</div><div class="small" style="color:#ffe0f0">${emQuanto(nx.utc)} · com a Prof Gi${nx.status==='confirmada'?' · confirmada':''}</div>`:'<div class="big" style="font-size:30px">Nenhuma aula marcada</div><div class="small" style="color:#ffe0f0">Combine o próximo horário com a professora.</div>'}</div>
+       <button class="btn" style="background:#fff;color:#c4127a;border-color:#fff" data-sala="${esc(s.id)}">Entrar na sala</button></div></div></div></div>
+     <div class="band"><div class="wrap"><div class="dgrid">
+      <div class="card dcard"><h3>Minhas tarefas ${pend.length?`<span class="pill warn">${pend.length} pendente${pend.length>1?'s':''}</span>`:''}</h3>
+       ${pend.length||novas.length?[...pend.map(t=>`<div class="lrow"><div class="grow"><b>${esc(t.titulo)}</b><span class="tiny mut">prazo ${fmtDate(t.prazo)}</span></div><span class="pill ${t.prazo<todayStr()?'bad':'warn'}">${t.prazo<todayStr()?'Atrasada':'A fazer'}</span></div>`),...novas.map(t=>`<div class="lrow"><div class="grow"><b>${esc(t.titulo)}</b><span class="tiny mut">a Prof Gi respondeu</span></div><span class="pill ok">Devolutiva</span></div>`)].join(''):'<div class="empty">Nenhuma tarefa no momento.</div>'}
+       <div class="row" style="margin-top:10px"><button class="btn sm pri" data-go="tarefas">Abrir tarefas</button></div></div>
+      <div class="card dcard"><h3>Meu pacote</h3><div class="row between"><div><div class="big" style="font-size:44px">${rest}</div><div class="small mut">aula${rest===1?'':'s'} restante${rest===1?'':'s'} de ${s.pacote.total}</div></div>${s.pacote.pago?'<span class="pill ok">Pago</span>':'<span class="pill warn">Pagamento pendente</span>'}</div>
+       <div class="prog" style="margin-top:12px"><i style="width:${Math.min(100,(s.pacote.total-rest)/s.pacote.total*100)}%"></i></div>${rest<=1?`<p class="small" style="margin:10px 0 0">Seu pacote está acabando. Fale com a Prof Gi para renovar.</p>`:''}</div>
+      <div class="card dcard"><h3>Meu progresso <button class="btn sm" data-go="evolucao">Ver tudo</button></h3>
+       <div class="kpis"><div class="kpi"><div class="small mut">Média</div><div class="v">${last?(last.reduce((a,b)=>a+b,0)/last.length).toFixed(1).replace('.',','):'—'}</div></div><div class="kpi"><div class="small mut">Extensão</div><div class="v" style="font-size:22px">${mp.vazio?'—':name(mp.grave)+'–'+name(mp.agudo)}</div></div><div class="kpi"><div class="small mut">Melhor sopro</div><div class="v">${best?Math.round(best)+' s':'—'}</div></div></div>
+       ${rel?`<div class="note" style="margin-top:12px"><b>Último recado da Prof Gi</b> · ${new Date(rel.data).toLocaleDateString('pt-BR')}<p style="margin:6px 0 0;white-space:pre-wrap">${esc(rel.texto.split('Para praticar até a próxima aula:')[1]?('Para praticar:'+rel.texto.split('Para praticar até a próxima aula:')[1].split('\n\n')[0]):rel.texto.slice(0,240))}</p></div>`:''}</div>
+      <div class="card dcard"><h3>Praticar agora</h3><div class="qa"><button class="btn" data-go="aulas">Continuar trilha</button><button class="btn" data-go="afinador">Afinador</button><button class="btn" data-go="respiracao">Respiração</button><button class="btn" data-go="playbacks">Playbacks</button><button class="btn" data-go="repertorio">Repertório</button><button class="btn" data-go="mapa">Mapa vocal</button></div>
+       <p class="small mut" style="margin:12px 0 0">Na trilha: <b>${esc(cur.t)}</b></p>
+       ${rec?`<div class="note" style="margin-top:12px"><b>${esc(rec.titulo)}</b> · ${new Date(rec.quando).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}<br>${insc?'Você está inscrito(a)!':'<button class="btn sm" data-go="recitais" style="margin-top:6px">Quero me apresentar</button>'}</div>`:''}</div>
+     </div></div></div>`;
+  }
+  el.onclick=e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);scrollTo(0,0)}const sa=e.target.closest('[data-sala]');if(sa)entrarSala(sa.dataset.sala)}}};
 
 /* =================== início =================== */
 $('#role').onchange=e=>{const old=CUR;if(MOD[old]&&MOD[old].leave)MOD[old].leave();setRole(e.target.value);CAM_OK=false;$$('.view').forEach(v=>v.remove());CUR='';renderNav();show(location.hash.slice(1)||old)};
