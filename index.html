@@ -194,8 +194,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:var(-
 .fl{transform-box:fill-box;transform-origin:center;animation:flt 3.6s ease-in-out infinite}
 @keyframes flt{0%,100%{transform:translateY(5px) rotate(-8deg);opacity:.45}50%{transform:translateY(-7px) rotate(8deg);opacity:1}}
 #menuBtn{position:relative;overflow:hidden}
-#menuBtn{padding-right:50px}
-#menuBtn .deco{position:absolute;right:12px;top:50%;width:34px;height:34px;transform:translateY(-50%);opacity:.75;pointer-events:none;overflow:visible}
+#menuBtn .deco{position:absolute;inset:0;width:100%;height:100%;opacity:.38;pointer-events:none;z-index:0}
 #menuBtn .bars,#menuBtn .mlbl{position:relative;z-index:1}
 .dw-top{position:relative;overflow:hidden}
 .dw-top .deco{position:absolute;right:56px;top:0;height:100%;width:55%;opacity:.45;pointer-events:none}
@@ -1431,7 +1430,7 @@ const Picker={el:null,sel:null,
 $('#role').onchange=e=>{const old=CUR;if(MOD[old]&&MOD[old].leave)MOD[old].leave();setRole(e.target.value);CAM_OK=false;$$('.view').forEach(v=>v.remove());CUR='';renderNav();show(location.hash.slice(1)||old)};
 $('#nav').onclick=e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.id)};
 addEventListener('hashchange',()=>{if(DB&&!/access_token|type=/.test(location.hash))show(location.hash.slice(1))});
-$('#menuBtn').insertAdjacentHTML('beforeend',`<svg class="deco" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${[['eighth',16,47,.62,0],['note',42,45,.58,1],['star',44,12,.7,2]].map(([k,x,y,sc,j])=>`<g transform="translate(${x} ${y}) scale(${sc})"><g class="fl" style="animation-duration:${3.1+j*.8}s;animation-delay:-${j*1.1}s">${DECO[k]}</g></g>`).join('')}</g></svg>`);$('.dw-top').insertAdjacentHTML('afterbegin',deco(3));
+$('#menuBtn').insertAdjacentHTML('afterbegin',`<svg class="deco" viewBox="0 0 150 44" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${[['eighth',58,36,.3,0],['note',104,32,.28,1],['star',86,10,.32,2],['star',24,34,.24,3],['note',134,22,.24,4]].map(([k,x,y,sc,j])=>`<g transform="translate(${x} ${y}) scale(${sc})"><g class="fl" style="animation-duration:${3+j*.6}s;animation-delay:-${j*.9}s">${DECO[k]}</g></g>`).join('')}</g></svg>`);
 $('#menuBtn').onclick=openMenu;
 $('#drawer').onclick=e=>{if(e.target.closest('[data-close]'))closeMenu();const t=e.target.closest('.dtab');if(t){closeMenu();go(t.dataset.id);scrollTo(0,0)}};
 addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
