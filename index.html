@@ -135,6 +135,16 @@ details summary{cursor:pointer;font-weight:700}
 body.dw-open{overflow:hidden}
 @media(max-width:899px){#nav,#who,.role{display:none!important}.menuBtn{display:flex}.top{padding-bottom:10px}}
 
+@media(max-width:600px){
+ label.small:not(.row){display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;gap:10px;width:100%}
+ label.small.solo{grid-template-columns:minmax(0,1fr)}
+ label.small:not(.row) select,label.small:not(.row) input{width:100%}
+ .cfg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+ .cfg label.small:not(.row){grid-template-columns:minmax(0,1fr);gap:4px;align-items:start}
+}
+
+@media(max-width:600px){#v-respiracao .fig{min-height:230px!important}}
+
 </style>
 </head>
 <body>
@@ -463,7 +473,7 @@ MOD.afinador={render(el){
   @media(max-width:860px){.af{grid-template-columns:minmax(0,1fr)}}</style>
   <div class="band"><div class="wrap">
   <div class="head"><div><h2>Afinador e registro em tempo real</h2><p class="mut">Mostra ao aluno a nota que ele está cantando, quanto está acima ou abaixo, e em que região da voz ele está.</p></div>
-   <div class="row">${isProf()?`<label class="small"><select id="afS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}<button class="btn pri" id="afGo">Ligar microfone</button></div></div>
+   <div class="row">${isProf()?`<label class="small solo"><select id="afS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}<button class="btn pri" id="afGo">Ligar microfone</button></div></div>
   <p class="note hide" id="afErr"></p>
   <div class="af"><div class="card">
     <svg class="gauge" viewBox="0 0 300 170" aria-hidden="true"><path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="var(--blush)" stroke-width="22"/>
@@ -516,7 +526,7 @@ MOD.mapa={render(el){
   let sid=isProf()?LS.get('mapSid','marina'):ROLE;
   el.innerHTML=`<div class="band"><div class="wrap">
   <div class="head"><div><h2>Mapa vocal</h2><p class="mut">Extensão, tessitura confortável, quebras de registro e classificação sugerida, com histórico mês a mês.</p></div>
-   ${isProf()?`<label class="small"><select id="mpS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div>
+   ${isProf()?`<label class="small solo"><select id="mpS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div>
   <div class="kpis" id="mpK"></div>
   <div class="card" style="margin-top:16px"><div class="row between"><h3>A voz sobre o teclado</h3><span class="tiny mut">C2 a C6</span></div><div class="fig" style="min-height:200px"><svg id="mpKb"></svg></div></div>
   <div class="grid g2" style="margin-top:16px">
@@ -693,7 +703,7 @@ function fitPill(s,lo,hi){const mp=lastMap(s);if(lo>=mp.ti&&hi<=mp.tf)return '<s
 MOD.repertorio={always:true,render(el){
   let sid=isProf()?LS.get('repSid','marina'):ROLE,filt=LS.get('repF','');const S=()=>stu(sid);
   el.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Plano de repertório</h2><p class="mut">Montado a partir das músicas que o aluno quer cantar, no tom que cabe na voz dele.</p></div>
-   ${isProf()?`<label class="small"><select id="rpS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div>
+   ${isProf()?`<label class="small solo"><select id="rpS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div>
   <div class="row" style="margin-bottom:14px"><div class="seg" id="rpF">${['',...STATUS].map(s=>`<button aria-pressed="${s===filt}" data-f="${s}">${s||'Todas'}</button>`).join('')}</div><span class="tiny mut" id="rpTess"></span></div>
   <div class="grid g2" id="rpL"></div>
   <details class="card" style="margin-top:16px" ${S().rep.length?'':'open'}><summary>${isProf()?'Adicionar música':'Quero cantar uma música nova'}</summary><div class="grid g3" style="margin-top:12px">
@@ -781,7 +791,7 @@ MOD.aovivo={render(el){
   .mk{display:flex;gap:10px;align-items:baseline;padding:6px 0;border:0;background:none;width:100%;text-align:left;cursor:pointer;color:var(--ink);font-size:14px}.mk b{font-variant-numeric:tabular-nums}
   @media(max-width:900px){.live{grid-template-columns:minmax(0,1fr)}}</style>
   <div class="band"><div class="wrap"><div class="head"><div><h2>Sala ao vivo</h2><p class="mut" id="lvSub"></p></div>
-   <div class="row">${prof?`<label class="small"><select id="lvS" aria-label="Aluno na aula">${stuOpts(sid,true)}</select></label>`:''}<span class="pill" id="lvConn">Aguardando ${prof?'aluno':'professora'}…</span></div></div>
+   <div class="row">${prof?`<label class="small solo"><select id="lvS" aria-label="Aluno na aula">${stuOpts(sid,true)}</select></label>`:''}<span class="pill" id="lvConn">Aguardando ${prof?'aluno':'professora'}…</span></div></div>
   <div id="lvCam"></div><div id="lvRoom" class="hide"></div></div></div>`;
   const S=()=>stu(sid);let stopCam=null,hi=null,cam=null,rec=null,recT=null,marks=[],t0=Date.now(),clock=null,lastRec=null;
   const sub=()=>$('#lvSub',el).textContent=prof?`Aula com ${S().nome}${S().tz!==TZ_PROF?' · '+S().cidade+' (fuso diferente)':''}`:'Aula com a Prof Gi';
@@ -943,7 +953,7 @@ function demoTasks(){if(DB.tSeed)return;const d=n=>{const x=new Date();x.setDate
 MOD.tarefas={always:true,render(el){
   const prof=isProf();let fs=prof?LS.get('tkS',''):ROLE;
   el.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Tarefas de casa</h2><p class="mut">${prof?'Passe a tarefa com prazo, receba o áudio do aluno e responda com áudio.':'Grave sua prática e envie para a Prof Gi. A resposta dela aparece aqui.'}</p></div>
-   ${prof?`<label class="small"><select id="tkS" aria-label="Mostrar tarefas de"><option value="">Todos os alunos</option>${stuOpts(fs,true)}</select></label>`:''}</div>
+   ${prof?`<label class="small solo"><select id="tkS" aria-label="Mostrar tarefas de"><option value="">Todos os alunos</option>${stuOpts(fs,true)}</select></label>`:''}</div>
   ${prof?`<details class="card" style="margin-bottom:16px"><summary>Nova tarefa</summary><div class="grid g3" style="margin-top:12px"><label class="f">Aluno<select id="nS">${stuOpts(fs||realStu()[0].id,true)}</select></label><label class="f">Título<input type="text" id="nT"></label><label class="f">Prazo<input type="date" id="nP"></label></div>
    <label class="f" style="margin-top:10px">O que fazer<textarea id="nD" style="min-height:80px"></textarea></label><button class="btn pri" style="margin-top:10px" id="nAddT">Enviar tarefa</button></details>`:''}
   <div class="grid g2" id="tkL"></div></div></div>`;
@@ -1001,7 +1011,7 @@ MOD.evolucao={always:true,render(el){
   el.innerHTML=`<style>.sk{display:grid;grid-template-columns:8em minmax(0,1fr) 3.4em;gap:10px;align-items:center;margin:10px 0;font-size:15px}.sk .t{height:12px;background:var(--blush);border-radius:9px;overflow:hidden}.sk .t i{display:block;height:100%;background:linear-gradient(90deg,#ff8cc8,var(--acc));border-radius:9px}.sk b{text-align:right;font-variant-numeric:tabular-nums}
   .tl{list-style:none;padding:0;margin:0}.tl li{padding:10px 0 10px 18px;border-left:2px solid var(--line);position:relative}.tl li::before{content:"";position:absolute;left:-7px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--acc)}
   .mk{display:flex;gap:10px;align-items:baseline;padding:6px 0;border:0;background:none;width:100%;text-align:left;cursor:pointer;color:var(--ink);font-size:14px}</style>
-  <div class="band"><div class="wrap"><div class="head"><div><h2>Evolução</h2><p class="mut">Avaliações da professora, metas, diário, relatórios e gravações das aulas.</p></div>${isProf()?`<label class="small"><select id="evS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div>
+  <div class="band"><div class="wrap"><div class="head"><div><h2>Evolução</h2><p class="mut">Avaliações da professora, metas, diário, relatórios e gravações das aulas.</p></div>${isProf()?`<label class="small solo"><select id="evS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div>
   <div class="kpis" id="evK"></div>
   <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Habilidades (0–10)</h3><div id="evSk"></div>${isProf()?`<details style="margin-top:10px"><summary>Avaliar este mês</summary><div id="evAv" style="margin-top:8px"></div><button class="btn pri sm" id="evAvS">Salvar avaliação de ${monthLabel(monthKey(new Date()))}</button></details>`:''}</div><div class="card"><h3>Média geral por mês</h3><div class="fig"><svg id="evC"></svg></div></div></div>
   <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Metas</h3><div id="evG"></div>${isProf()?`<div class="row" style="margin-top:12px"><input type="text" id="evGn" placeholder="Nova meta" style="flex:1"><button class="btn sm" id="evGa">Adicionar</button></div>`:''}</div>
@@ -1083,13 +1093,13 @@ MOD.respiracao={render(el){
   el.innerHTML=`<style>.rsw{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}.guide{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8cc8,#e0218a);margin:10px auto;transition:transform linear}
   .bigt{font-family:"DM Serif Display",serif;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}@media(max-width:900px){.rsw{grid-template-columns:minmax(0,1fr)}}</style>
   <div class="band"><div class="wrap"><div class="head"><div><h2>Respiração e apoio</h2><p class="mut">Um “afinador do ar”: as linhas de ruído mostram o fluxo do sopro em tempo real, para o aluno ver se o ar sai constante.</p></div>
-   <div class="row">${isProf()?`<label class="small"><select id="rsS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div></div>
+   <div class="row">${isProf()?`<label class="small solo"><select id="rsS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div></div>
   <div class="row" style="margin-bottom:14px"><div class="seg" id="rsEx">${Object.entries(EXR).map(([k,v])=>`<button data-x="${k}" aria-pressed="${k===ex}">${v.t}</button>`).join('')}</div>
    <label class="small">Som <select id="rsMode"><option value="sopro">“sss” / “fff” (só ar)</option><option value="voz">“zzz” / “vvv” / lip trill (com voz)</option></select></label>
    <label class="small">Corredor <select id="rsTol"><option value=".3">largo (iniciante)</option><option value=".2" selected>médio</option><option value=".12">estreito (avançado)</option></select></label></div>
   <p class="note hide" id="rsErr"></p>
   <div class="rsw"><div class="card"><div class="row between"><div><b id="rsTit"></b><p class="small mut" id="rsDesc" style="margin:2px 0 0"></p></div><button class="btn pri" id="rsGo">Começar</button></div>
-    <div class="row" id="rsCfg" style="margin-top:10px"></div>
+    <div class="row cfg" id="rsCfg" style="margin-top:10px"></div>
     <div class="fig" style="min-height:300px;margin-top:10px"><canvas id="rsC"></canvas></div>
     <div class="row tiny mut" style="gap:14px;margin-top:6px"><span><b style="color:var(--ok)">━</b> dentro do corredor</span><span><b style="color:#e0218a">━</b> fora do corredor</span><span>faixa rosa = corredor-alvo (definido no primeiro segundo e meio)</span></div></div>
    <div style="display:grid;gap:16px;align-content:start"><div class="card" style="text-align:center"><div class="small mut" id="rsPh">Pronto para começar</div><div class="guide" id="rsG"></div><div class="bigt" id="rsT">0,0 s</div><div class="small" id="rsLive">—</div></div>
@@ -1100,9 +1110,9 @@ MOD.respiracao={render(el){
   const cv=$('#rsC',el);let bm=null,run=null,raf=0,pts=[],tr=null,met=null;
   const res=r=>{$('#rsR',el).innerHTML=[['Duração',r?r.dur.toFixed(1).replace('.',',')+' s':'—'],['Estabilidade',r?r.estab+'%':'—'],['No corredor',r?r.dentro+'%':'—'],[ex==='pulso'?'Precisão':'Quebras de ar',r?(ex==='pulso'?r.prec:r.quebras):'—']].map(([l,v])=>`<div class="kpi"><div class="small mut">${l}</div><div class="v" style="font-size:26px">${v}</div></div>`).join('')};
   const cfg=()=>{$('#rsTit',el).textContent=EXR[ex].t;$('#rsDesc',el).textContent=EXR[ex].d;
-    $('#rsCfg',el).innerHTML=ex==='sss'?`<label class="small">Meta <select id="cMeta">${[10,15,20,25,30,40].map(v=>`<option ${v===20?'selected':''}>${v}</option>`).join('')}</select> s</label>`
-      :ex==='ciclo'?`<label class="small">Inspirar <select id="cI">${[2,3,4,5].map(v=>`<option ${v===4?'selected':''}>${v}</option>`).join('')}</select> s</label><label class="small">Segurar <select id="cH">${[0,2,4,6].map(v=>`<option ${v===4?'selected':''}>${v}</option>`).join('')}</select> s</label><label class="small">Soltar <select id="cE">${[6,8,10,12,16].map(v=>`<option ${v===8?'selected':''}>${v}</option>`).join('')}</select> s</label><label class="small">Ciclos <select id="cN">${[2,3,4,5].map(v=>`<option ${v===3?'selected':''}>${v}</option>`).join('')}</select></label>`
-      :`<label class="small">Andamento <select id="cB">${[60,72,80,92,100,120].map(v=>`<option ${v===80?'selected':''}>${v}</option>`).join('')}</select> BPM</label><label class="small">Pulsos <select id="cP">${[8,16,24].map(v=>`<option ${v===16?'selected':''}>${v}</option>`).join('')}</select></label>`;res(null)};
+    $('#rsCfg',el).innerHTML=ex==='sss'?`<label class="small">Meta (s) <select id="cMeta">${[10,15,20,25,30,40].map(v=>`<option ${v===20?'selected':''}>${v}</option>`).join('')}</select></label>`
+      :ex==='ciclo'?`<label class="small">Inspirar (s) <select id="cI">${[2,3,4,5].map(v=>`<option ${v===4?'selected':''}>${v}</option>`).join('')}</select></label><label class="small">Segurar (s) <select id="cH">${[0,2,4,6].map(v=>`<option ${v===4?'selected':''}>${v}</option>`).join('')}</select></label><label class="small">Soltar (s) <select id="cE">${[6,8,10,12,16].map(v=>`<option ${v===8?'selected':''}>${v}</option>`).join('')}</select></label><label class="small">Ciclos <select id="cN">${[2,3,4,5].map(v=>`<option ${v===3?'selected':''}>${v}</option>`).join('')}</select></label>`
+      :`<label class="small">Andamento (BPM) <select id="cB">${[60,72,80,92,100,120].map(v=>`<option ${v===80?'selected':''}>${v}</option>`).join('')}</select></label><label class="small">Pulsos <select id="cP">${[8,16,24].map(v=>`<option ${v===16?'selected':''}>${v}</option>`).join('')}</select></label>`;res(null)};
   const hist=()=>{const s=S(),h=(s.resp||[]).filter(r=>r.ex==='sss');const days={};h.forEach(r=>{const d=r.data.slice(0,10);if(!days[d]||days[d].dur<r.dur)days[d]=r});const arr=Object.values(days).sort((a,b)=>a.data<b.data?-1:1).slice(-12);
     const sv=$('#rsH',el),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;if(!arr.length){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="14">Sem medições ainda</text>`;return}
     const mx=Math.max(20,...arr.map(r=>r.dur))*1.15,bw=(W-40)/arr.length,y=v=>H-24-v/mx*(H-40);let g='';[0,10,20,30,40].filter(v=>v<mx).forEach(v=>g+=`<line x1="34" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="28" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}s</text>`);
