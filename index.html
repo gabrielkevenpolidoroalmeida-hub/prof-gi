@@ -1319,6 +1319,14 @@ function emQuanto(ms){const m=Math.round((ms-Date.now())/6e4);if(m<-50)return 'j
 function saudacao(){const h=+new Intl.DateTimeFormat('pt-BR',{timeZone:TZ_PROF,hour:'numeric',hourCycle:'h23'}).format(new Date());return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
 function entrarSala(sid){if(isProf()){LS.set('lvSid',sid);const s=$('#v-aovivo');if(s){if(MOD.aovivo.leave)MOD.aovivo.leave();s.remove()}}go('aovivo')}
 const vivas=l=>!String(l.status).startsWith('cancel')&&l.status!=='realizada'&&l.status!=='falta';
+/* notas que flutuam dentro dos cartões */
+const DECO={note:'<ellipse cx="0" cy="0" rx="9" ry="6.5" transform="rotate(-25)" fill="#fff"/><path d="M8 -2 V-44"/>',
+ eighth:'<ellipse cx="0" cy="0" rx="9" ry="6.5" transform="rotate(-25)" fill="#fff"/><path d="M8 -2 V-44 C14 -36 24 -32 22 -18"/>',
+ beam:'<ellipse cx="0" cy="0" rx="9" ry="6.5" transform="rotate(-25)" fill="#fff"/><ellipse cx="32" cy="-6" rx="9" ry="6.5" transform="rotate(-25 32 -6)" fill="#fff"/><path d="M8 -2 V-46 M40 -8 V-52"/><path d="M8 -46 L40 -52" stroke-width="5"/>',
+ star:'<path d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z" fill="#fff"/>',
+ mic:'<rect x="-11" y="-34" width="22" height="34" rx="11"/><path d="M-11 -22 H11 M-11 -14 H11"/><path d="M-18 -12 V-6 A18 18 0 0 0 18 -6 V-12"/><path d="M0 12 V26"/>'};
+const DECOSETS=[[['eighth',70,62,.7],['star',112,26,.8],['note',140,70,.55]],[['beam',72,64,.6],['star',140,40,.7],['note',150,84,.45]],[['note',84,66,.65],['mic',132,70,.5],['star',60,24,.7]],[['eighth',78,68,.6],['note',128,58,.55],['star',150,22,.8]]];
+function deco(i){const set=DECOSETS[i%DECOSETS.length];return `<svg class="deco" viewBox="0 0 170 100" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${set.map(([k,x,y,sc],j)=>`<g transform="translate(${x} ${y}) scale(${sc})"><g class="fl" style="animation-duration:${(3.2+((i*3+j)%4)*.7).toFixed(1)}s;animation-delay:-${((i*5+j*2)%7)*.45}s">${DECO[k]}</g></g>`).join('')}</g></svg>`}
 MOD.inicio={always:true,render(el){
   const prof=isProf(),now=Date.now(),hoje=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
   const nome=prof?((CLOUD&&ME?ME.nome:'Gi')||'').split(' ')[0]:me().nome.split(' ')[0];
@@ -1330,7 +1338,9 @@ MOD.inicio={always:true,render(el){
    .lrow .grow{flex:1;min-width:0}.lrow .grow b{display:block;overflow-wrap:anywhere}
    .nexta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}.nexta .big{font-size:clamp(34px,8vw,48px)}
    .qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.qa .btn{min-height:56px}
-   .hero-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}.hero-k div{background:rgba(255,255,255,.14);border-radius:14px;padding:12px}.hero-k b{display:block;font-family:"DM Serif Display",serif;font-size:30px;line-height:1.1}.hero-k span{font-size:13px;color:#ffe0f0}
+   .hero-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}.hero-k>div{position:relative;overflow:hidden;background:rgba(255,255,255,.14);border-radius:14px;padding:12px}.hero-k>div>b,.hero-k>div>span{position:relative;z-index:1}
+   .deco{position:absolute;right:0;top:0;height:100%;width:62%;pointer-events:none;opacity:.55}.nextcard{position:relative;overflow:hidden}.nextcard .deco{width:45%;opacity:.4}.nextcard .nexta{position:relative;z-index:1}
+   .fl{transform-box:fill-box;transform-origin:center;animation:flt 3.6s ease-in-out infinite}@keyframes flt{0%,100%{transform:translateY(5px) rotate(-8deg);opacity:.45}50%{transform:translateY(-7px) rotate(8deg);opacity:1}}.hero-k b{display:block;font-family:"DM Serif Display",serif;font-size:30px;line-height:1.1}.hero-k span{font-size:13px;color:#ffe0f0}
    @media(max-width:600px){.nexta{grid-template-columns:1fr}.when{min-width:64px}}</style>`;
   if(prof){
     const reais=realStu(),ag=DB.agenda.filter(l=>vivas(l)&&reais.some(s=>s.id===l.sid)&&l.utc>now-50*6e4).sort((a,b)=>a.utc-b.utc);
@@ -1340,7 +1350,7 @@ MOD.inicio={always:true,render(el){
     const rec=DB.recitais.filter(r=>new Date(r.quando)>now).sort((a,b)=>a.quando<b.quando?-1:1)[0];
     const lrow=l=>{const s=stu(l.sid);return `<div class="lrow"><div class="when"><b>${hm(l.utc,TZ_PROF)}</b><span>${relDay(l.utc,TZ_PROF).replace(/,.*/,'')}</span></div><div class="grow"><b>${esc(s.nome)}</b><span class="tiny mut">${emQuanto(l.utc)}${s.tz!==TZ_PROF?` · ${hm(l.utc,s.tz)} em ${esc(s.cidade||s.tz)}`:''}${l.status==='confirmada'?' · confirmada':''}</span></div><button class="btn sm pri" data-sala="${esc(l.sid)}">Entrar na sala</button></div>`};
     el.innerHTML=css+`<div class="band dhero"><div class="wrap"><h2>${saudacao()}, ${esc(nome)}!</h2><p>${hoje[0].toUpperCase()+hoje.slice(1)}</p>
-      <div class="hero-k"><div><b>${deHoje.length}</b><span>aula${deHoje.length===1?'':'s'} hoje</span></div><div><b>${semana.length}</b><span>nos próximos 7 dias</span></div><div><b>${corrigir.length}</b><span>tarefa${corrigir.length===1?'':'s'} para corrigir</span></div><div><b>${reais.length}</b><span>aluno${reais.length===1?'':'s'}</span></div></div></div></div>
+      <div class="hero-k"><div>${deco(0)}<b>${deHoje.length}</b><span>aula${deHoje.length===1?'':'s'} hoje</span></div><div>${deco(1)}<b>${semana.length}</b><span>nos próximos 7 dias</span></div><div>${deco(2)}<b>${corrigir.length}</b><span>tarefa${corrigir.length===1?'':'s'} para corrigir</span></div><div>${deco(3)}<b>${reais.length}</b><span>aluno${reais.length===1?'':'s'}</span></div></div></div></div>
      <div class="band"><div class="wrap">
       ${!reais.length?`<div class="card" style="margin-bottom:16px"><h3>Comece convidando seus alunos</h3><p class="small mut" style="margin:4px 0 12px">Assim que eles criarem a conta, as aulas, tarefas e pagamentos aparecem aqui.</p><div class="row"><button class="btn pri" data-go="alunos">Convidar alunos</button>${CLOUD?'<button class="btn" data-demo>Ver demonstração</button>':''}</div></div>`:''}
       <div class="dgrid">
@@ -1360,7 +1370,7 @@ MOD.inicio={always:true,render(el){
     const rec=DB.recitais.filter(r=>new Date(r.quando)>now).sort((a,b)=>a.quando<b.quando?-1:1)[0],insc=rec&&rec.inscritos.find(i=>i.sid===s.id);
     const cur=FLAT.find(l=>l.id===LS.get('cur','0-0'))||FLAT[0];
     el.innerHTML=css+`<div class="band dhero"><div class="wrap"><h2>${saudacao()}, ${esc(nome)}!</h2><p>${hoje[0].toUpperCase()+hoje.slice(1)}</p>
-      <div class="card" style="margin-top:16px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff"><div class="nexta"><div><div class="small" style="color:#ffe0f0">Próxima aula</div>
+      <div class="card nextcard" style="margin-top:16px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff">${deco(1)}<div class="nexta"><div><div class="small" style="color:#ffe0f0">Próxima aula</div>
        ${nx?`<div class="big">${relDay(nx.utc,tz).replace(/,.*/,'')}, ${hm(nx.utc,tz)}</div><div class="small" style="color:#ffe0f0">${emQuanto(nx.utc)} · com a Prof Gi${nx.status==='confirmada'?' · confirmada':''}</div>`:'<div class="big" style="font-size:30px">Nenhuma aula marcada</div><div class="small" style="color:#ffe0f0">Combine o próximo horário com a professora.</div>'}</div>
        <button class="btn" style="background:#fff;color:#c4127a;border-color:#fff" data-sala="${esc(s.id)}">Entrar na sala</button></div></div></div></div>
      <div class="band"><div class="wrap"><div class="dgrid">
