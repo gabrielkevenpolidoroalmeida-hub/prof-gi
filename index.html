@@ -463,7 +463,7 @@ MOD.afinador={render(el){
   @media(max-width:860px){.af{grid-template-columns:minmax(0,1fr)}}</style>
   <div class="band"><div class="wrap">
   <div class="head"><div><h2>Afinador e registro em tempo real</h2><p class="mut">Mostra ao aluno a nota que ele está cantando, quanto está acima ou abaixo, e em que região da voz ele está.</p></div>
-   <div class="row">${isProf()?`<label class="small">Aluno <select id="afS">${stuOpts(sid)}</select></label>`:''}<button class="btn pri" id="afGo">Ligar microfone</button></div></div>
+   <div class="row">${isProf()?`<label class="small"><select id="afS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}<button class="btn pri" id="afGo">Ligar microfone</button></div></div>
   <p class="note hide" id="afErr"></p>
   <div class="af"><div class="card">
     <svg class="gauge" viewBox="0 0 300 170" aria-hidden="true"><path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="var(--blush)" stroke-width="22"/>
@@ -516,7 +516,7 @@ MOD.mapa={render(el){
   let sid=isProf()?LS.get('mapSid','marina'):ROLE;
   el.innerHTML=`<div class="band"><div class="wrap">
   <div class="head"><div><h2>Mapa vocal</h2><p class="mut">Extensão, tessitura confortável, quebras de registro e classificação sugerida, com histórico mês a mês.</p></div>
-   ${isProf()?`<label class="small">Aluno <select id="mpS">${stuOpts(sid)}</select></label>`:''}</div>
+   ${isProf()?`<label class="small"><select id="mpS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div>
   <div class="kpis" id="mpK"></div>
   <div class="card" style="margin-top:16px"><div class="row between"><h3>A voz sobre o teclado</h3><span class="tiny mut">C2 a C6</span></div><div class="fig" style="min-height:200px"><svg id="mpKb"></svg></div></div>
   <div class="grid g2" style="margin-top:16px">
@@ -693,7 +693,7 @@ function fitPill(s,lo,hi){const mp=lastMap(s);if(lo>=mp.ti&&hi<=mp.tf)return '<s
 MOD.repertorio={always:true,render(el){
   let sid=isProf()?LS.get('repSid','marina'):ROLE,filt=LS.get('repF','');const S=()=>stu(sid);
   el.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Plano de repertório</h2><p class="mut">Montado a partir das músicas que o aluno quer cantar, no tom que cabe na voz dele.</p></div>
-   ${isProf()?`<label class="small">Aluno <select id="rpS">${stuOpts(sid)}</select></label>`:''}</div>
+   ${isProf()?`<label class="small"><select id="rpS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div>
   <div class="row" style="margin-bottom:14px"><div class="seg" id="rpF">${['',...STATUS].map(s=>`<button aria-pressed="${s===filt}" data-f="${s}">${s||'Todas'}</button>`).join('')}</div><span class="tiny mut" id="rpTess"></span></div>
   <div class="grid g2" id="rpL"></div>
   <details class="card" style="margin-top:16px" ${S().rep.length?'':'open'}><summary>${isProf()?'Adicionar música':'Quero cantar uma música nova'}</summary><div class="grid g3" style="margin-top:12px">
@@ -781,7 +781,7 @@ MOD.aovivo={render(el){
   .mk{display:flex;gap:10px;align-items:baseline;padding:6px 0;border:0;background:none;width:100%;text-align:left;cursor:pointer;color:var(--ink);font-size:14px}.mk b{font-variant-numeric:tabular-nums}
   @media(max-width:900px){.live{grid-template-columns:minmax(0,1fr)}}</style>
   <div class="band"><div class="wrap"><div class="head"><div><h2>Sala ao vivo</h2><p class="mut" id="lvSub"></p></div>
-   <div class="row">${prof?`<label class="small">Aluno na aula <select id="lvS">${stuOpts(sid,true)}</select></label>`:''}<span class="pill" id="lvConn">Aguardando ${prof?'aluno':'professora'}…</span></div></div>
+   <div class="row">${prof?`<label class="small"><select id="lvS" aria-label="Aluno na aula">${stuOpts(sid,true)}</select></label>`:''}<span class="pill" id="lvConn">Aguardando ${prof?'aluno':'professora'}…</span></div></div>
   <div id="lvCam"></div><div id="lvRoom" class="hide"></div></div></div>`;
   const S=()=>stu(sid);let stopCam=null,hi=null,cam=null,rec=null,recT=null,marks=[],t0=Date.now(),clock=null,lastRec=null;
   const sub=()=>$('#lvSub',el).textContent=prof?`Aula com ${S().nome}${S().tz!==TZ_PROF?' · '+S().cidade+' (fuso diferente)':''}`:'Aula com a Prof Gi';
@@ -943,7 +943,7 @@ function demoTasks(){if(DB.tSeed)return;const d=n=>{const x=new Date();x.setDate
 MOD.tarefas={always:true,render(el){
   const prof=isProf();let fs=prof?LS.get('tkS',''):ROLE;
   el.innerHTML=`<div class="band"><div class="wrap"><div class="head"><div><h2>Tarefas de casa</h2><p class="mut">${prof?'Passe a tarefa com prazo, receba o áudio do aluno e responda com áudio.':'Grave sua prática e envie para a Prof Gi. A resposta dela aparece aqui.'}</p></div>
-   ${prof?`<label class="small">Mostrar <select id="tkS"><option value="">Todos os alunos</option>${stuOpts(fs,true)}</select></label>`:''}</div>
+   ${prof?`<label class="small"><select id="tkS" aria-label="Mostrar tarefas de"><option value="">Todos os alunos</option>${stuOpts(fs,true)}</select></label>`:''}</div>
   ${prof?`<details class="card" style="margin-bottom:16px"><summary>Nova tarefa</summary><div class="grid g3" style="margin-top:12px"><label class="f">Aluno<select id="nS">${stuOpts(fs||realStu()[0].id,true)}</select></label><label class="f">Título<input type="text" id="nT"></label><label class="f">Prazo<input type="date" id="nP"></label></div>
    <label class="f" style="margin-top:10px">O que fazer<textarea id="nD" style="min-height:80px"></textarea></label><button class="btn pri" style="margin-top:10px" id="nAddT">Enviar tarefa</button></details>`:''}
   <div class="grid g2" id="tkL"></div></div></div>`;
@@ -1001,7 +1001,7 @@ MOD.evolucao={always:true,render(el){
   el.innerHTML=`<style>.sk{display:grid;grid-template-columns:8em minmax(0,1fr) 3.4em;gap:10px;align-items:center;margin:10px 0;font-size:15px}.sk .t{height:12px;background:var(--blush);border-radius:9px;overflow:hidden}.sk .t i{display:block;height:100%;background:linear-gradient(90deg,#ff8cc8,var(--acc));border-radius:9px}.sk b{text-align:right;font-variant-numeric:tabular-nums}
   .tl{list-style:none;padding:0;margin:0}.tl li{padding:10px 0 10px 18px;border-left:2px solid var(--line);position:relative}.tl li::before{content:"";position:absolute;left:-7px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--acc)}
   .mk{display:flex;gap:10px;align-items:baseline;padding:6px 0;border:0;background:none;width:100%;text-align:left;cursor:pointer;color:var(--ink);font-size:14px}</style>
-  <div class="band"><div class="wrap"><div class="head"><div><h2>Evolução</h2><p class="mut">Avaliações da professora, metas, diário, relatórios e gravações das aulas.</p></div>${isProf()?`<label class="small">Aluno <select id="evS">${stuOpts(sid)}</select></label>`:''}</div>
+  <div class="band"><div class="wrap"><div class="head"><div><h2>Evolução</h2><p class="mut">Avaliações da professora, metas, diário, relatórios e gravações das aulas.</p></div>${isProf()?`<label class="small"><select id="evS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div>
   <div class="kpis" id="evK"></div>
   <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Habilidades (0–10)</h3><div id="evSk"></div>${isProf()?`<details style="margin-top:10px"><summary>Avaliar este mês</summary><div id="evAv" style="margin-top:8px"></div><button class="btn pri sm" id="evAvS">Salvar avaliação de ${monthLabel(monthKey(new Date()))}</button></details>`:''}</div><div class="card"><h3>Média geral por mês</h3><div class="fig"><svg id="evC"></svg></div></div></div>
   <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Metas</h3><div id="evG"></div>${isProf()?`<div class="row" style="margin-top:12px"><input type="text" id="evGn" placeholder="Nova meta" style="flex:1"><button class="btn sm" id="evGa">Adicionar</button></div>`:''}</div>
@@ -1016,7 +1016,7 @@ MOD.evolucao={always:true,render(el){
     const d=vals.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ');g+=`<path d="${d} L${x(vals.length-1)} ${y(0)} L${x(0)} ${y(0)}Z" fill="#e0218a" opacity=".12"/><path d="${d}" fill="none" stroke="#e0218a" stroke-width="3"/>`;
     vals.forEach((v,i)=>g+=`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="var(--card)" stroke="#e0218a" stroke-width="3"/>`);g+=`<text x="${x(vals.length-1)-8}" y="${y(vals.at(-1))-12}" text-anchor="end" font-size="14" font-weight="700" fill="var(--ink)">${vals.at(-1).toFixed(1)}</text>`;sv.innerHTML=g};
   const draw=async()=>{const s=S(),last=s.sk.at(-1)||[0,0,0,0,0,0],first=s.sk[0]||last,noSk=!s.sk.length,avg=a=>a.reduce((x,y)=>x+y,0)/a.length,mp=lastMap(s),nx=nextLesson(s.id);
-    $('#evK',el).innerHTML=[['Média atual',noSk?'—':avg(last).toFixed(1),noSk?'sem avaliação ainda':`${sgn(+(avg(last)-avg(first)).toFixed(1))} desde a 1ª avaliação`],['Extensão',mp.vazio?'—':name(mp.grave)+'–'+name(mp.agudo),mp.vazio?'faça o mapa vocal':`${mp.agudo-mp.grave} semitons`],['Pacote',`${Math.max(0,s.pacote.total-usadas(s))} aulas`,'restantes'],['Próxima aula',nx?nx.split(',')[0]:'—',nx?nx.split(', ').slice(1).join(', '):'']]
+    $('#evK',el).innerHTML=[['Média atual',noSk?'—':avg(last).toFixed(1),noSk?'sem avaliação ainda':`${sgn(+(avg(last)-avg(first)).toFixed(1))} desde a 1ª avaliação`],['Extensão',mp.vazio?'—':name(mp.grave)+'–'+name(mp.agudo),mp.vazio?'faça o mapa vocal':`${mp.agudo-mp.grave} semitons`],...(s.self?[['Melhor sopro',(()=>{const b=(s.resp||[]).filter(r=>r.ex==='sss').reduce((m,r)=>Math.max(m,r.dur),0);return b?Math.round(b)+' s':'—'})(),'sopro sustentado'],['Repertório',`${s.rep.length} música${s.rep.length===1?'':'s'}`,`${s.rep.filter(r=>r.status==='Pronta').length} pronta(s)`]]:[['Pacote',`${Math.max(0,s.pacote.total-usadas(s))} aulas`,'restantes'],['Próxima aula',nx?nx.split(',')[0]:'—',nx?nx.split(', ').slice(1).join(', '):'']])]
       .map(([l,v,d])=>`<div class="kpi"><div class="small mut">${l}</div><div class="v" style="font-size:26px">${esc(v)}</div><div class="small">${esc(d)}</div></div>`).join('');
     $('#evSk',el).innerHTML=SK.map((k,i)=>`<div class="sk"><span>${k}</span><span class="t"><i style="width:${last[i]*10}%"></i></span><b>${last[i]} <span class="tiny mut">${last[i]-first[i]>0?'+'+(last[i]-first[i]):''}</span></b></div>`).join('');
     $('#evG',el).innerHTML=s.goals.length?s.goals.map(([t,p],i)=>`<div class="row between small" style="margin-top:10px"><span>${esc(t)}</span><b>${p}%</b></div>${isProf()?`<div class="row"><input type="range" min="0" max="100" step="5" value="${p}" data-gi="${i}" style="flex:1"><button class="btn sm" data-gx="${i}" aria-label="Remover meta">×</button></div>`:`<div class="prog" style="margin-top:4px"><i style="width:${p}%"></i></div>`}`).join(''):'<div class="empty">Nenhuma meta ainda.</div>';
@@ -1083,7 +1083,7 @@ MOD.respiracao={render(el){
   el.innerHTML=`<style>.rsw{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}.guide{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8cc8,#e0218a);margin:10px auto;transition:transform linear}
   .bigt{font-family:"DM Serif Display",serif;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}@media(max-width:900px){.rsw{grid-template-columns:minmax(0,1fr)}}</style>
   <div class="band"><div class="wrap"><div class="head"><div><h2>Respiração e apoio</h2><p class="mut">Um “afinador do ar”: as linhas de ruído mostram o fluxo do sopro em tempo real, para o aluno ver se o ar sai constante.</p></div>
-   <div class="row">${isProf()?`<label class="small">Aluno <select id="rsS">${stuOpts(sid)}</select></label>`:''}</div></div>
+   <div class="row">${isProf()?`<label class="small"><select id="rsS" aria-label="Aluno">${stuOpts(sid)}</select></label>`:''}</div></div>
   <div class="row" style="margin-bottom:14px"><div class="seg" id="rsEx">${Object.entries(EXR).map(([k,v])=>`<button data-x="${k}" aria-pressed="${k===ex}">${v.t}</button>`).join('')}</div>
    <label class="small">Som <select id="rsMode"><option value="sopro">“sss” / “fff” (só ar)</option><option value="voz">“zzz” / “vvv” / lip trill (com voz)</option></select></label>
    <label class="small">Corredor <select id="rsTol"><option value=".3">largo (iniciante)</option><option value=".2" selected>médio</option><option value=".12">estreito (avançado)</option></select></label></div>
